@@ -68,7 +68,16 @@ section{padding:42px 0 34px;border-top:1.5px solid var(--line);scroll-margin-top
 .sh .num{flex:none;display:grid;place-items:center;width:46px;height:46px;border-radius:14px;background:var(--ink);color:var(--paper);font:700 21px/1 Alexandria,Tahoma,sans-serif;transition:background .3s,color .3s}
 section.ok .sh .num{background:var(--marker);color:var(--marker-ink)}
 h2{font-size:clamp(22px,3.6vw,27px)}
-.done{margin-top:28px}.done button{min-width:190px}
+.done{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:36px;padding-top:20px;border-top:1.5px solid var(--line)}
+.done .main{min-width:190px;display:flex;flex-direction:column;align-items:center;line-height:1.5;padding:8px 24px}.done .main b{font-weight:500}
+.done .main small{font-size:13.5px;opacity:.85;max-width:min(260px,60vw);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.done .bk{color:var(--muted)}body:not(.one) .done .bk{visibility:hidden}
+/* one section per screen: the default view. The whole page is one press away, on the bar. */
+body.one main section{display:none;border-top:0;padding-top:30px}
+body.one main section.show{display:block;animation:secin .3s ease-out}
+@keyframes secin{from{opacity:0;transform:translateY(12px)}}
+body.one .route{display:none}body.one .hero{padding:34px 0 0}body.one:not(.first) .hero{display:none}
+body.one:not(.last) .finish,body.one:not(.last) .next,body.one:not(.last) .chk{display:none}
 section.ok .done button{background:var(--okt);border-color:var(--ok);color:var(--ink)}
 .finish{background:var(--marker);color:var(--marker-ink);border:2px solid var(--marker-ink);border-radius:18px;padding:26px 22px;margin:34px 0 0;text-align:center}
 .finish h2{font-size:28px}.finish p{margin:8px auto 14px}.finish a{display:inline-block;background:var(--marker-ink);color:#fff;text-decoration:none;border-radius:10px;padding:8px 20px}
@@ -117,7 +126,7 @@ button.term:hover{background:var(--soft)}
 
 /* journey: the same steps as stacked layers (.iso) or as a row of stations (.flat) */
 .j{margin:18px 0;--back:var(--t-back,#8F5500);--pl:var(--t-pl,#B9C1E6);--pr:var(--t-pr,#D3D9F1)}[data-mode=dark] .j{--back:var(--d-back,var(--marker));--pl:var(--d-pl,#262E5E);--pr:var(--d-pr,#303971)}
-.jtop{margin-top:10px}.vw{gap:0;margin-inline-start:auto;border:1.5px solid var(--line);border-radius:12px;padding:3px;background:var(--card)}
+.jtop{margin-top:10px;align-items:flex-end;border-bottom:1.5px solid var(--line)}.vw{margin-bottom:6px}.vw{gap:0;margin-inline-start:auto;border:1.5px solid var(--line);border-radius:12px;padding:3px;background:var(--card)}
 .vw button{border:0;min-height:36px;padding:4px 12px;font-size:14px;display:inline-flex;align-items:center;gap:6px;background:none}
 .vw button[aria-pressed=true]{background:var(--btn);color:var(--btn-ink)}
 .ic{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.vw .ic{width:18px;height:18px}
@@ -128,7 +137,7 @@ button.node{position:relative;font:inherit;color:inherit;min-height:0;border:2px
 button.node.seen,.j:not(.guess) button.node.seen:hover{border-color:var(--signal)}
 button.node.on,.j:not(.guess) button.node.on:hover{border-color:var(--marker-ink);background:var(--marker);color:var(--marker-ink)}.node.on span{color:var(--marker-ink)}
 button.node.off,.j:not(.guess) button.node.off:hover,button.node.miss{border-color:var(--bad);background:var(--badt)}
-.packet{position:absolute;top:0;left:0;z-index:2;background:var(--ink);color:var(--paper);border-radius:99px;padding:4px 14px;font:13px/1.7 Consolas,"Cascadia Mono",Menlo,monospace;direction:ltr;white-space:nowrap;opacity:0;box-shadow:0 0 0 4px var(--card);transition:transform 1.1s cubic-bezier(.5,0,.2,1),opacity .3s,background .3s}
+.packet{position:absolute;top:0;left:0;z-index:2;background:var(--ink);color:var(--paper);border-radius:99px;padding:4px 14px;font:13px/1.7 Consolas,"Cascadia Mono",Menlo,monospace;direction:ltr;white-space:nowrap;opacity:0;box-shadow:0 0 0 4px var(--card);transition:transform .7s cubic-bezier(.45,0,.25,1),opacity .3s,background .3s}
 .packet:empty{padding:8px}.packet.show{opacity:1}.packet.err{background:var(--bad);color:#fff}
 .flat{display:flex;align-items:stretch;padding:50px 0 18px}
 .flat .node{flex:1 1 0;min-width:0;text-align:center;padding:12px 6px 14px}.flat .node .ic{display:block;width:26px;height:26px;margin:0 auto 6px}
@@ -136,9 +145,8 @@ button.node.off,.j:not(.guess) button.node.off:hover,button.node.miss{border-col
 .lk i{position:absolute;left:2px;right:2px;top:7px;border-top:2px dashed var(--line)}
 .lk.done i{border-top:2px solid var(--signal);opacity:.5}
 .lk.act{color:var(--signal)}.lk.act.bk{color:var(--back)}.lk.act.bad{color:var(--bad)}
-.lk.act i{top:6px;height:4px;border:0;border-radius:2px;background:repeating-linear-gradient(90deg,currentColor 0 7px,transparent 7px 14px);animation:lkx .55s linear infinite}
-.lk.act::after{content:"";position:absolute;top:50%;left:50%;width:10px;height:14px;margin:-7px 0 0 -5px;background:currentColor;-webkit-clip-path:polygon(0 0,100% 50%,0 100%);clip-path:polygon(0 0,100% 50%,0 100%);transform:scaleX(var(--s))}
-@keyframes lkx{to{background-position:calc(14px * var(--s)) 0}}@keyframes lky{to{background-position:0 calc(14px * var(--v))}}@keyframes hop{to{stroke-dashoffset:-14}}
+.lk.act i{top:6px;height:4px;border:0;border-radius:2px;background:currentColor;transform-origin:calc(50% - 50% * var(--s)) 50%;transition:transform .6s cubic-bezier(.45,0,.25,1)}
+.lk.act::after{content:"";position:absolute;top:50%;left:50%;width:10px;height:14px;margin:-7px 0 0 -5px;background:currentColor;-webkit-clip-path:polygon(0 0,100% 50%,0 100%);clip-path:polygon(0 0,100% 50%,0 100%);transform:scaleX(var(--s))}.j.mv .lk.act::after{animation:rld .25s .45s backwards}
 .iso{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,250px);max-width:500px;margin:14px auto 6px}
 .lbs{position:relative}.stk{position:relative}.stk svg{display:block;width:100%;height:auto;overflow:visible}
 .iso .node{position:absolute;inset-inline-end:14px;transform:translateY(-50%);max-width:calc(100% - 14px);display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:10px;align-items:center;text-align:start;padding:5px 12px;border-radius:12px}
@@ -146,20 +154,26 @@ button.node.off,.j:not(.guess) button.node.off:hover,button.node.miss{border-col
 .iso .node::after{content:"";position:absolute;inset-inline-start:100%;top:50%;width:20px;border-top:2px solid var(--line);margin-inline-start:2px}
 .iso .node.on::after{border-color:var(--marker-ink)}.iso .node.seen::after{border-color:var(--signal)}.iso .node.off::after{border-color:var(--bad)}
 .j.guess .pl8{cursor:pointer}.pl8{transition:transform .35s}.pl8.on,.pl8.off{transform:translateY(-5px)}
-.pl8 .tp{fill:var(--card);stroke:var(--line);stroke-width:1.5;stroke-linejoin:round;transition:fill .3s}.pl8 .sl{fill:var(--pl)}.pl8 .sr{fill:var(--pr)}.shd{fill:var(--ink);opacity:.08}
+.pl8 polygon{transition:fill .3s,stroke .3s}.pl8 .tp{fill:var(--card);stroke:var(--line);stroke-width:1.5;stroke-linejoin:round}.pl8 .sl{fill:var(--pl)}.pl8 .sr{fill:var(--pr)}.shd{fill:var(--ink);opacity:.08}
 .pl8.seen .tp{fill:var(--soft);stroke:var(--signal)}
 .pl8.on .tp{fill:var(--marker);stroke:#232B5C}.pl8.on .sl{fill:#C79F1D}.pl8.on .sr{fill:#E3BB33}
 .pl8.off .tp{fill:var(--badt);stroke:var(--bad)}.pl8.off .sl{fill:var(--bad)}.pl8.off .sr{fill:var(--bad);opacity:.75}
 .ax{stroke:var(--muted);stroke-width:1.5;stroke-dasharray:2 6;opacity:.55}
-.hopl{stroke:var(--signal);stroke-width:4;stroke-linecap:round;stroke-dasharray:7 7;animation:hop .55s linear infinite}.hoph{fill:var(--signal)}
+.hopl{stroke:var(--signal);stroke-width:4;stroke-linecap:round;transition:stroke-dashoffset .6s cubic-bezier(.45,0,.25,1)}.hoph{fill:var(--signal)}.hoph.late{animation:rld .25s .5s backwards}
 .hopl.bk{stroke:var(--back)}.hoph.bk{fill:var(--back)}.hopl.bad{stroke:var(--bad)}.hoph.bad{fill:var(--bad)}.hopl.no,.hoph.no{display:none}
-.iso .packet{left:50%;transform:translate(-50%,-50%);max-width:84%;overflow:hidden;text-overflow:ellipsis;transition:top 1.1s cubic-bezier(.5,0,.2,1),opacity .3s,background .3s}
+.iso .packet{left:50%;top:0;max-width:84%;overflow:hidden;text-overflow:ellipsis}
+.j.mv .pl8.on,.j.mv .pl8.off,.j.mv .pl8.on polygon,.j.mv .pl8.off polygon,.j.mv button.node.on,.j.mv button.node.off{transition-delay:.5s}
 .hop{display:table;margin:0 0 6px;padding:2px 12px;border-radius:99px;background:var(--soft);color:var(--signal);font-size:14.5px}.hop.bk{color:var(--back)}.hop.in{color:var(--muted)}.hop.bad{color:var(--bad)}.hop b{margin-inline-end:8px}.hop bdi{color:var(--ink);font-weight:700;margin-inline:3px}
-.gq{min-height:1.8em;margin:8px 0 0;max-width:none;color:var(--signal);font-family:Alexandria,Tahoma,sans-serif;font-size:15px}
+.scn{gap:2px}.scn button{border:0;border-bottom:3px solid transparent;border-radius:8px 8px 0 0;background:none;min-height:40px;padding:6px 12px;color:var(--muted)}
+.scn button[aria-pressed=true]{background:var(--soft);color:var(--ink);border-bottom-color:var(--ink)}
+.jl{min-width:0}.j .ctl{margin-top:10px;gap:8px}.j .ctl .nx{min-width:112px}.j .ct{margin-inline-start:4px;color:var(--muted);font-size:14.5px}
+.ctl2{gap:2px 14px;margin-top:4px;font-size:14.5px;color:var(--muted)}.ctl2 .pl{min-height:36px;padding:2px 10px;border-color:transparent;background:none;color:var(--signal)}.ctl2 .pl:hover{border-color:var(--signal)}.ctl2 .gs{min-height:36px}
+.gq{min-height:1.7em;margin:6px 0 0;max-width:none;color:var(--signal);font-size:14.5px;line-height:1.7}
+.src{margin:6px 0 10px!important;max-width:none}
 .say{min-height:132px;border-top:1.5px solid var(--line);margin-top:6px;padding-top:16px}.say p{margin:4px 0 10px}
 .shape{display:inline-block;background:var(--soft);border-radius:8px;padding:3px 12px;margin:0 0 8px;font-size:15px}
 .dots{display:flex;gap:5px;align-items:center}.dots i{width:9px;height:9px;border-radius:50%;background:var(--line)}.dots i.d{background:var(--ink)}.dots i.c{background:var(--marker);outline:2px solid var(--ink)}
-@media(min-width:900px){.v-iso .jb{display:grid;grid-template-columns:minmax(0,430px) minmax(0,1fr);gap:26px;align-items:start}.v-iso .iso{margin:14px 0 6px}.v-iso .jt{padding-top:14px}}
+@media(min-width:900px){.v-iso .jb{display:grid;grid-template-columns:minmax(0,430px) minmax(0,1fr);gap:30px;align-items:start}.v-iso .iso{margin:14px 0 6px}.v-iso .jt{padding-top:18px}.v-iso .say{border-top:0;margin-top:0;padding-top:0}}
 
 /* sequence diagram */
 .tw.sq{padding:14px 10px}
@@ -177,6 +191,11 @@ button.node.off,.j:not(.guess) button.node.off:hover,button.node.miss{border-col
 .seq .bk .ar::after{inset-inline-start:1px;border-block-start-width:2px;border-inline-start-width:2px;transform:rotate(-45deg)}
 [dir=rtl] .seq .fw .ar::after{transform:rotate(-45deg)}[dir=rtl] .seq .bk .ar::after{transform:rotate(45deg)}
 .seq .self .lb{background:var(--soft);border-radius:8px;margin:0 5px;padding:4px 6px}
+.sqw .ctl{margin-top:10px;gap:8px}.sqw .ctl .nx{min-width:112px}.sqw .ct{margin-inline-start:4px;color:var(--muted);font-size:14.5px}.sqw .ctl2{margin:0;margin-inline-start:auto}.seq .m{transition:opacity .35s}.seq .m.hid{opacity:0;pointer-events:none}
+.seq .m.now .lb{background:var(--mark-soft);border-radius:8px}.seq .m.now .ar{border-top-width:3px;animation:sqg .5s ease-out}
+.seq .actor{transition:background .3s,color .3s}.seq .actor.on{background:var(--marker);color:var(--marker-ink)}
+@keyframes sqg{from{transform:scaleX(0)}}
+[dir=rtl] .seq .fw .ar,[dir=ltr] .seq .bk .ar{transform-origin:right}[dir=ltr] .seq .fw .ar,[dir=rtl] .seq .bk .ar{transform-origin:left}
 
 /* explorer and function map */
 .pick{display:grid;grid-template-columns:minmax(220px,1fr) 1.5fr;gap:16px;margin:16px 0}
@@ -188,6 +207,22 @@ button.node.off,.j:not(.guess) button.node.off:hover,button.node.miss{border-col
 .fmap .cl{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;max-width:none}.fmap h3 code{font-size:16px}
 .chip{direction:ltr;unicode-bidi:isolate;display:inline-block;font:14px/1.7 Consolas,"Cascadia Mono",Menlo,monospace;border:1.5px solid var(--line);border-radius:99px;padding:2px 12px;background:var(--soft);color:inherit}
 button.chip{min-height:0;background:var(--card);border-color:var(--signal);color:var(--signal)}
+.cg{display:flex;flex-direction:column;align-items:center;margin:14px 0 8px}
+.cgc{display:flex;flex-wrap:wrap;gap:6px 8px;justify-content:center;align-items:center;max-width:100%}.cgc small{flex-basis:100%;text-align:center;color:var(--muted);font-size:13px;line-height:1.5}
+.cgc .chip{max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:center;border-radius:14px}
+.cgm{max-width:100%;border:2px solid var(--marker-ink);background:var(--marker);color:var(--marker-ink);border-radius:12px;padding:7px 16px;text-align:center;overflow-wrap:anywhere}
+.cgm code{background:none;padding:0;color:inherit}
+.cg .lk{flex:0 0 36px;align-self:center;width:24px;height:36px}
+.cg .lk.act i{left:50%;right:auto;top:2px;bottom:9px;width:2px;height:auto;margin:0 -1px;border-radius:0;background:currentColor;transition:none}
+.cg .lk.act i::after{content:"";position:absolute;left:-3px;top:0;width:8px;height:8px;border-radius:50%;background:currentColor;animation:cgd 1.2s linear infinite}
+.cg .lk.act::after{left:50%;right:auto;top:auto;bottom:1px;width:12px;height:9px;margin:0 0 0 -6px;-webkit-clip-path:polygon(0 0,100% 0,50% 100%);clip-path:polygon(0 0,100% 0,50% 100%);transform:none}
+@keyframes cgd{from{transform:translateY(-3px);opacity:0}25%{opacity:1}80%{opacity:1}to{transform:translateY(20px);opacity:0}}
+.chip.txt{direction:inherit;font:inherit;font-size:14.5px;line-height:1.7}.trail.txt{font:inherit;font-size:14.5px}.trail.txt .ti span{direction:inherit}
+.chr{margin-top:10px}.chn{min-height:38px;padding:4px 14px}
+.trail{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;font:13.5px/1.7 Consolas,"Cascadia Mono",Menlo,monospace}
+.trail .ti{display:inline-flex;gap:6px;align-items:center;white-space:nowrap}.trail .ti span{direction:ltr;unicode-bidi:isolate;border-radius:6px;padding:0 7px;background:var(--soft)}.trail .ti span.on{background:var(--marker);color:var(--marker-ink)}
+.trail i{font-style:normal;color:var(--muted)}.trail i::before{content:"\2192"}[dir=rtl] .trail i::before{content:"\2190"}
+.tree button[data-step]::after{content:attr(data-step);float:inline-end;min-width:22px;text-align:center;border-radius:99px;background:var(--marker);color:var(--marker-ink);font:400 12px/1.8 Readex,Tahoma,sans-serif}
 
 /* match, trace, try, schema */
 .mrow{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:10px 14px;margin:8px 0}
@@ -197,7 +232,12 @@ button.chip{min-height:0;background:var(--card);border-color:var(--signal);color
 .sol{margin-top:6px;background:var(--okt);border-radius:8px;padding:4px 10px}
 .try textarea{min-height:120px;margin-top:4px}.try iframe{display:block;width:100%;height:230px;border:1.5px solid var(--line);border-radius:12px;background:#fff;margin-top:8px}
 .tbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;margin:14px 0;align-items:start}
-.tb{background:var(--card);border-radius:14px;overflow:hidden;border:2px solid var(--line);transition:border-color .3s,box-shadow .3s}.tb.hit{border-color:var(--marker-ink);box-shadow:0 0 0 5px var(--marker)}
+.tbs{position:relative}.rl{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:2}
+.rll{fill:none;stroke:var(--signal);stroke-width:3;stroke-linecap:round;stroke-linejoin:round;transition:stroke-dashoffset .9s ease}
+.rld{fill:var(--signal);stroke:var(--card);stroke-width:2}.rld.late{animation:rld .3s .85s backwards}@keyframes rld{from{opacity:0}}
+.relc{margin:10px 0 0}.rp{min-height:38px;padding:4px 14px}.relcap{margin:0;max-width:none;font-size:15px}
+.tb{background:var(--card);border-radius:14px;overflow:hidden;border:2px solid var(--line);transition:border-color .3s,box-shadow .3s}.tb.hit{border-color:var(--signal)}
+.col{transition:background .3s}.col.hit{background:var(--mark-soft)}.tn.hit{box-shadow:inset 0 -4px var(--marker)}.col .ref[aria-pressed=true]{color:var(--btn-ink)}
 .tn{direction:ltr;text-align:left;background:var(--editor);color:#fff;font:15px/1.6 Consolas,"Cascadia Mono",Menlo,monospace;padding:8px 14px}
 .tn span{display:block;font:13px/1.7 Readex,Tahoma,sans-serif;color:#C9D1F5}
 .col{direction:ltr;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;padding:7px 14px;border-top:1px solid var(--line)}
@@ -226,7 +266,7 @@ a.lc:hover{border-color:var(--signal)}
  .sh .num{width:40px;height:40px;font-size:18px}.tw table{min-width:560px}th,td{padding:9px 10px;font-size:15px}
  .flat{flex-direction:column;padding:44px 0 12px}.flat .node{flex:none;padding:8px 10px}.flat .node .ic{display:inline-block;vertical-align:middle;width:22px;height:22px;margin:0;margin-inline-end:8px}.flat .node b,.flat .node span{display:inline-block;vertical-align:middle}.flat .node span{margin-inline-start:8px}
  .lk{flex:0 0 30px;align-self:stretch;height:auto}.lk i{left:auto;right:auto;inset-inline-start:30px;top:2px;bottom:2px;margin:0 -1px;border-top:0;border-left:2px dashed var(--line)}.lk.done i{border-top:0;border-left:2px solid var(--signal)}
- .lk.act i{top:2px;bottom:2px;height:auto;width:4px;margin:0 -2px;border:0;background:repeating-linear-gradient(180deg,currentColor 0 7px,transparent 7px 14px);animation-name:lky}.lk.act::after{left:auto;inset-inline-start:30px;margin:-7px -5px 0;transform:rotate(calc(90deg * var(--v)))}
+ .lk.act i{top:2px;bottom:2px;height:auto;width:4px;margin:0 -2px;border:0;transform-origin:50% calc(50% - 50% * var(--v))}.lk.act::after{left:auto;inset-inline-start:30px;margin:-7px -5px 0;transform:rotate(calc(90deg * var(--v)))}
  .iso{grid-template-columns:minmax(0,1fr) minmax(0,180px);margin:10px auto 2px}.iso .node{inset-inline-end:10px;max-width:calc(100% - 10px);display:block;padding:2px 8px}.iso .node .ic{display:none}.iso .node b{font-size:13.5px;line-height:1.4}.iso .node span{display:block;font-size:11px;line-height:1.35}.iso .node::after{width:12px}
  .vw button{padding:4px 9px;font-size:13.5px}.packet{font-size:12px}.say{min-height:190px}
  .lc{grid-template-columns:auto minmax(0,1fr)}.lc .stt{grid-row:auto;grid-column:2}}
@@ -249,7 +289,7 @@ a.lc:hover{border-color:var(--signal)}
    Edit this file, then run: node dev/make-template.js */
 (function () {
 'use strict';
-const LABELS = {"ar":{"lesson":"الدرس","next":"التالي","prev":"السابق","auto":"تشغيل تلقائي","viewAs":"طريقة العرض","viewIso":"طبقات 3D","viewFlat":"مسار مسطح","hopFw":"ذهاب","hopBk":"رجوع","hopIn":"داخل","stop":"وقف","of":"من","pick":"اختر، واقرأ السبب بعد كل اختيار.","again":"ابدأ من جديد","nextq":"السؤال التالي","yes":"صح.","no":"لا.","copy":"نسخ","copied":"تم النسخ","quiz":"أسئلة مواقف","quizLead":"كل ما هنا مشروح فوق. لو لم تعرف، ارجع لقسمه ولا تحفظ الجواب.","oral":"جاوب بصوتك","oralLead":"واحد يسأل كأنه اللجنة والثاني يجاوب بكلامه، وبعدها افتح الجواب.","follow":"سؤال المتابعة:","fans":"جواب المتابعة:","end":"الخلاصة","topic":"الموضوع","allq":"كل الدروس","weak":"الأسئلة التي ضعفت فيها","show":"أظهر الجواب","skip":"تخطى","how":"كيف كان جوابك؟","grades":["لم أعرف","نص نص","بثقة"],"reset":"امسح النتائج","none":"لا توجد أسئلة هنا. اختر موضوعًا آخر.","cols":["الدرس","جاوبت","الثقة"],"back":"ارجع للدرس","total":"الوقت الكلي بالدقائق","slide":["الشريحة","الوقت","ماذا تقول","ماذا تعرض"],"start":"ابدأ","nexts":"الشريحة التالية","done":"فهمت هذا القسم","over":"تجاوزت الوقت في:","index":"ابدأ من هنا","day":"اليوم","line":"سطر","guess":"خمّن قبل كل خطوة","guessQ":"قبل ما تضغط التالي: أي محطة تستلم الآن؟ اضغط عليها.","guessNo":"لا. فكر: من ينادي من؟ جرب محطة ثانية، أو اضغط التالي.","terms":"المصطلحات","termsLead":"قل معنى المصطلح بصوتك أولا، ثم اضغط على البطاقة وتأكد.","unchecked":"تنبيه: هذا الدرس لم يُفحص مقابل ملفات المشروع. تأكد من كل سطر كود في ملفك قبل ما تعتمد عليه.","checked":"سطور الكود التي تم التأكد من وجودها في المشروع","solve":"الحل","solveAll":"أظهر كل الحل","task":"المطلوب:","result":"النتيجة","restore":"رجّع الأصل","hint":"تلميح","home":"كل الدروس","playerTitle":"مشغل الدروس","playerLead":"اختر ملفات الدروس (json) التي كتبها لك المساعد، ومعها course.json لو موجود.","choose":"اختر ملفات الدروس","playerBad":"ملف غير صالح:","clear":"امسح الدروس المحفوظة","scriptErr":"خطأ في كود المقلد في هذا الدرس:","badBlock":"مكون غير معروف:","relFrom":"من","relTo":"إلى","relKind":"نوع العلاقة","relWhy":"المعنى","calls":"تنادي:","calledBy":"يناديها:","noCalls":"لا تنادي دالة أخرى من المشروع.","doneMark":"تم","points":"نقاطك","mode":"الوضع الليلي","finishT":"كملت الدرس","finishP":"جمعت {n} نقطة. ارجع لأي قسم وقت ما تحب.","begin":"ابدأ","sections":"قسم","why":"لماذا صُمم هكذا؟","whyLead":"هذه أسئلة «لماذا» التي تسألها اللجنة. جاوب بصوتك أولا، ثم افتح الجواب وقارن.","whyReason":"السبب","whyHow":"كيف يعمل عندك","whyLimits":"حدود لازم تذكرها","whyLimitsQ":"وما حدود هذا التصميم؟","partFrom":"يستقبل من:","partTo":"يرسل إلى:","partFails":"ماذا قد يفشل هنا:","effect":"النتيجة:","ref":"مرجع المشروع","refLead":"كل الدوال والأجزاء والرحلات والأسئلة في مكان واحد. اكتب أي كلمة للبحث.","search":"ابحث عن دالة، ملف، أو سؤال","refFuncs":"الدوال","refParts":"الأجزاء","refFlows":"الرحلات","all":"الكل","noHits":"لا توجد نتائج. جرب كلمة أخرى.","none2":"لا شيء"},"en":{"lesson":"Lesson","next":"Next","prev":"Back","auto":"Play","viewAs":"View","viewIso":"3D layers","viewFlat":"Flat path","hopFw":"Going","hopBk":"Coming back","hopIn":"Inside","stop":"Pause","of":"of","pick":"Pick an answer. Each one tells you why.","again":"Start over","nextq":"Next question","yes":"Correct.","no":"No.","copy":"Copy","copied":"Copied","quiz":"Situation questions","quizLead":"Everything here was explained above. If you miss one, go back to its section instead of memorising the answer.","oral":"Say it out loud","oralLead":"One person asks as the examiner, the other answers in their own words. Then open the answer.","follow":"Follow-up question:","fans":"Follow-up answer:","end":"Wrap-up","topic":"Topic","allq":"All lessons","weak":"Questions I was weak on","show":"Show the answer","skip":"Skip","how":"How was your answer?","grades":["Did not know","Partly","Confident"],"reset":"Clear results","none":"No questions here. Choose another topic.","cols":["Lesson","Answered","Confidence"],"back":"Go back to lesson","total":"Total time in minutes","slide":["Slide","Time","Say","Show"],"start":"Start","nexts":"Next slide","done":"I understand this section","over":"Over time on:","index":"Start here","day":"Day","line":"line","guess":"Guess before each step","guessQ":"Before you press Next: which station receives it now? Click it.","guessNo":"No. Think: who calls whom? Try another station, or press Next.","terms":"Terms","termsLead":"Say what the term means out loud first, then press the card to check.","unchecked":"Warning: this lesson was not checked against the project files. Confirm every code line in your own file before you rely on it.","checked":"Code lines confirmed to exist in the project","solve":"Answer","solveAll":"Show every answer","task":"Task:","result":"Result","restore":"Restore the original","hint":"Hint","home":"All lessons","playerTitle":"Lesson player","playerLead":"Choose the lesson files (json) your assistant wrote, plus course.json if there is one.","choose":"Choose lesson files","playerBad":"Not a valid file:","clear":"Clear saved lessons","scriptErr":"Error in this lesson's simulator code:","badBlock":"Unknown block:","relFrom":"From","relTo":"To","relKind":"Kind","relWhy":"Meaning","calls":"Calls:","calledBy":"Called by:","noCalls":"Calls no other project function.","doneMark":"Done","points":"Your points","mode":"Night mode","finishT":"Lesson complete","finishP":"You collected {n} points. Come back to any section whenever you like.","begin":"Start","sections":"sections","why":"Why is it built this way?","whyLead":"These are the \"why\" questions examiners ask. Answer out loud first, then open the answer and compare.","whyReason":"The reason","whyHow":"How it works in your code","whyLimits":"Limits to mention","whyLimitsQ":"And what are the limits of this design?","partFrom":"Receives from:","partTo":"Sends to:","partFails":"What can fail here:","effect":"Result:","ref":"Project reference","refLead":"Every function, part, journey and question in one place. Type any word to search.","search":"Search for a function, a file or a question","refFuncs":"Functions","refParts":"Parts","refFlows":"Journeys","all":"All","noHits":"Nothing found. Try another word.","none2":"none"}};
+const LABELS = {"ar":{"lesson":"الدرس","next":"التالي","prev":"السابق","auto":"تشغيل تلقائي","chain":"شغّل السلسلة","relPlay":"شغّل العلاقات","go":"فهمت، التالي","flowAll":"اعرض كل الأقسام في صفحة واحدة","flowOne":"اعرض قسما واحدا في كل مرة","viewAs":"طريقة العرض","viewIso":"طبقات 3D","viewFlat":"مسار مسطح","hopFw":"ذهاب","hopBk":"رجوع","hopIn":"داخل","stop":"وقف","of":"من","pick":"اختر، واقرأ السبب بعد كل اختيار.","again":"ابدأ من جديد","nextq":"السؤال التالي","yes":"صح.","no":"لا.","copy":"نسخ","copied":"تم النسخ","quiz":"أسئلة مواقف","quizLead":"كل ما هنا مشروح فوق. لو لم تعرف، ارجع لقسمه ولا تحفظ الجواب.","oral":"جاوب بصوتك","oralLead":"واحد يسأل كأنه اللجنة والثاني يجاوب بكلامه، وبعدها افتح الجواب.","follow":"سؤال المتابعة:","fans":"جواب المتابعة:","end":"الخلاصة","topic":"الموضوع","allq":"كل الدروس","weak":"الأسئلة التي ضعفت فيها","show":"أظهر الجواب","skip":"تخطى","how":"كيف كان جوابك؟","grades":["لم أعرف","نص نص","بثقة"],"reset":"امسح النتائج","none":"لا توجد أسئلة هنا. اختر موضوعًا آخر.","cols":["الدرس","جاوبت","الثقة"],"back":"ارجع للدرس","total":"الوقت الكلي بالدقائق","slide":["الشريحة","الوقت","ماذا تقول","ماذا تعرض"],"start":"ابدأ","nexts":"الشريحة التالية","done":"فهمت هذا القسم","over":"تجاوزت الوقت في:","index":"ابدأ من هنا","day":"اليوم","line":"سطر","guess":"خمّن قبل كل خطوة","guessQ":"قبل ما تضغط التالي: أي محطة تستلم الآن؟ اضغط عليها.","guessNo":"لا. فكر: من ينادي من؟ جرب محطة ثانية، أو اضغط التالي.","terms":"المصطلحات","termsLead":"قل معنى المصطلح بصوتك أولا، ثم اضغط على البطاقة وتأكد.","unchecked":"تنبيه: هذا الدرس لم يُفحص مقابل ملفات المشروع. تأكد من كل سطر كود في ملفك قبل ما تعتمد عليه.","checked":"سطور الكود التي تم التأكد من وجودها في المشروع","solve":"الحل","solveAll":"أظهر كل الحل","task":"المطلوب:","result":"النتيجة","restore":"رجّع الأصل","hint":"تلميح","home":"كل الدروس","playerTitle":"مشغل الدروس","playerLead":"اختر ملفات الدروس (json) التي كتبها لك المساعد، ومعها course.json لو موجود.","choose":"اختر ملفات الدروس","playerBad":"ملف غير صالح:","clear":"امسح الدروس المحفوظة","scriptErr":"خطأ في كود المقلد في هذا الدرس:","badBlock":"مكون غير معروف:","relFrom":"من","relTo":"إلى","relKind":"نوع العلاقة","relWhy":"المعنى","calls":"تنادي:","calledBy":"يناديها:","noCalls":"لا تنادي دالة أخرى من المشروع.","doneMark":"تم","points":"نقاطك","mode":"الوضع الليلي","finishT":"كملت الدرس","finishP":"جمعت {n} نقطة. ارجع لأي قسم وقت ما تحب.","begin":"ابدأ","sections":"قسم","why":"لماذا صُمم هكذا؟","whyLead":"هذه أسئلة «لماذا» التي تسألها اللجنة. جاوب بصوتك أولا، ثم افتح الجواب وقارن.","whyReason":"السبب","whyHow":"كيف يعمل عندك","whyLimits":"حدود لازم تذكرها","whyLimitsQ":"وما حدود هذا التصميم؟","partFrom":"يستقبل من:","partTo":"يرسل إلى:","partFails":"ماذا قد يفشل هنا:","effect":"النتيجة:","ref":"مرجع المشروع","refLead":"كل الدوال والأجزاء والرحلات والأسئلة في مكان واحد. اكتب أي كلمة للبحث.","search":"ابحث عن دالة، ملف، أو سؤال","refFuncs":"الدوال","refParts":"الأجزاء","refFlows":"الرحلات","all":"الكل","noHits":"لا توجد نتائج. جرب كلمة أخرى.","none2":"لا شيء"},"en":{"lesson":"Lesson","next":"Next","prev":"Back","auto":"Play","chain":"Play the chain","relPlay":"Play the relationships","go":"Got it, next","flowAll":"Show all sections on one page","flowOne":"Show one section at a time","viewAs":"View","viewIso":"3D layers","viewFlat":"Flat path","hopFw":"Going","hopBk":"Coming back","hopIn":"Inside","stop":"Pause","of":"of","pick":"Pick an answer. Each one tells you why.","again":"Start over","nextq":"Next question","yes":"Correct.","no":"No.","copy":"Copy","copied":"Copied","quiz":"Situation questions","quizLead":"Everything here was explained above. If you miss one, go back to its section instead of memorising the answer.","oral":"Say it out loud","oralLead":"One person asks as the examiner, the other answers in their own words. Then open the answer.","follow":"Follow-up question:","fans":"Follow-up answer:","end":"Wrap-up","topic":"Topic","allq":"All lessons","weak":"Questions I was weak on","show":"Show the answer","skip":"Skip","how":"How was your answer?","grades":["Did not know","Partly","Confident"],"reset":"Clear results","none":"No questions here. Choose another topic.","cols":["Lesson","Answered","Confidence"],"back":"Go back to lesson","total":"Total time in minutes","slide":["Slide","Time","Say","Show"],"start":"Start","nexts":"Next slide","done":"I understand this section","over":"Over time on:","index":"Start here","day":"Day","line":"line","guess":"Guess before each step","guessQ":"Before you press Next: which station receives it now? Click it.","guessNo":"No. Think: who calls whom? Try another station, or press Next.","terms":"Terms","termsLead":"Say what the term means out loud first, then press the card to check.","unchecked":"Warning: this lesson was not checked against the project files. Confirm every code line in your own file before you rely on it.","checked":"Code lines confirmed to exist in the project","solve":"Answer","solveAll":"Show every answer","task":"Task:","result":"Result","restore":"Restore the original","hint":"Hint","home":"All lessons","playerTitle":"Lesson player","playerLead":"Choose the lesson files (json) your assistant wrote, plus course.json if there is one.","choose":"Choose lesson files","playerBad":"Not a valid file:","clear":"Clear saved lessons","scriptErr":"Error in this lesson's simulator code:","badBlock":"Unknown block:","relFrom":"From","relTo":"To","relKind":"Kind","relWhy":"Meaning","calls":"Calls:","calledBy":"Called by:","noCalls":"Calls no other project function.","doneMark":"Done","points":"Your points","mode":"Night mode","finishT":"Lesson complete","finishP":"You collected {n} points. Come back to any section whenever you like.","begin":"Start","sections":"sections","why":"Why is it built this way?","whyLead":"These are the \"why\" questions examiners ask. Answer out loud first, then open the answer and compare.","whyReason":"The reason","whyHow":"How it works in your code","whyLimits":"Limits to mention","whyLimitsQ":"And what are the limits of this design?","partFrom":"Receives from:","partTo":"Sends to:","partFails":"What can fail here:","effect":"Result:","ref":"Project reference","refLead":"Every function, part, journey and question in one place. Type any word to search.","search":"Search for a function, a file or a question","refFuncs":"Functions","refParts":"Parts","refFlows":"Journeys","all":"All","noHits":"Nothing found. Try another word.","none2":"none"}};
 
 // Helpers. The same five are passed to a lesson's own "script".
 const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -315,16 +355,16 @@ const B = {
     return `<div class="panel j" data-k="${put({ nodes: b.nodes, sc, predict: !!b.predict, ask: b.ask && md(b.ask) })}"></div>`;
   },
 
-  // Sequence diagram, drawn with a grid so it follows the page direction.
+  // Sequence diagram, drawn with a grid so it follows the page direction. It can be played one message at a time.
   seq: b => {
     const A = arr(b.actors), n = A.length, cols = `grid-template-columns:repeat(${n},minmax(0,1fr))`;
     const lives = A.map((a, i) => `<i class="life" style="inset-inline-start:calc(${i + .5} * 100% / ${n})"></i>`).join('');
     const msgs = arr(b.msgs).map((m, i) => {
       const lo = Math.min(m.from, m.to), hi = Math.max(m.from, m.to), span = hi - lo + 1;
       const cls = m.from == m.to ? 'self' : m.from < m.to ? 'fw' : 'bk';
-      return `<div class="m ${cls}${m.kind ? ' ' + esc(m.kind) : ''}" style="grid-column:${lo + 1}/${hi + 2};grid-row:${i + 1};${span > 1 ? `margin-inline:calc(50% / ${span})` : ''}"><span class="lb"><b>${i + 1}</b> ${md(m.text || '')}</span>${cls == 'self' ? '' : '<i class="ar"></i>'}</div>`;
+      return `<div class="m ${cls}${m.kind ? ' ' + esc(m.kind) : ''}" data-f="${+m.from}" data-t="${+m.to}" style="grid-column:${lo + 1}/${hi + 2};grid-row:${i + 1};${span > 1 ? `margin-inline:calc(50% / ${span})` : ''}"><span class="lb"><b>${i + 1}</b> ${md(m.text || '')}</span>${cls == 'self' ? '' : '<i class="ar"></i>'}</div>`;
     }).join('');
-    return `<div class="tw sq"><div class="seq" style="min-width:${n * 150}px"><div class="actors" style="${cols}">${A.map(a => `<div class="actor">${mdPlain(a)}</div>`).join('')}</div><div class="msgs" style="${cols}">${lives}${msgs}</div></div></div>`;
+    return `<div class="sqw"><div class="tw sq"><div class="seq" style="min-width:${n * 150}px"><div class="actors" style="${cols}">${A.map(a => `<div class="actor">${mdPlain(a)}</div>`).join('')}</div><div class="msgs" style="${cols}">${lives}${msgs}</div></div></div>${arr(b.msgs).length > 1 ? `<div class="row ctl"><button type="button" class="pv">${UI.prev}</button><button type="button" class="main nx">${UI.next}</button><span class="ct"></span><span class="row ctl2"><button type="button" class="pl">${UI.auto}</button><button type="button" class="pl al">${UI.all}</button></span></div>` : ''}</div>`;
   },
 
   // List on one side, explanation on the other. Item content is static blocks or one string.
@@ -354,8 +394,8 @@ const B = {
     const items = arr(b.items), names = items.map(f => f.name);
     const chip = n => names.includes(n) ? `<button type="button" class="chip" data-f="${esc(n)}">${esc(n)}</button>` : `<span class="chip">${esc(n)}</span>`;
     const data = items.map(f => {
-      const callers = items.filter(g => arr(g.calls).includes(f.name)).map(g => g.name).concat(arr(f.by));
-      return [f.name, `<div class="in"><h3><code>${esc(f.name)}</code>${f.layer ? ` <span class="pill">${esc(f.layer)}</span>` : ''}</h3><p><code>${esc(f.file)}</code> ${lineNo(f.n)}</p>${codeBox(f.sig || '')}${paras(f.job)}<p class="cl"><b>${UI.calls}</b> ${arr(f.calls).length ? arr(f.calls).map(chip).join(' ') : UI.noCalls}</p>${callers.length ? `<p class="cl"><b>${UI.calledBy}</b> ${callers.map(chip).join(' ')}</p>` : ''}</div>`];
+      const callers = items.filter(g => arr(g.calls).includes(f.name)).map(g => chip(g.name)).concat(arr(f.by).map(s => `<span class="chip txt">${esc(s)}</span>`));
+      return [f.name, `<div class="in"><h3><code>${esc(f.name)}</code>${f.layer ? ` <span class="pill">${esc(f.layer)}</span>` : ''}</h3><p><code>${esc(f.file)}</code> ${lineNo(f.n)}</p>${codeBox(f.sig || '')}${paras(f.job)}${callGraph(`<code>${esc(f.name)}</code>`, callers, arr(f.calls).map(chip), UI.calledBy, UI.calls)}${arr(f.calls).length ? '' : `<p class="cl"><b>${UI.calls}</b> ${UI.noCalls}</p>`}</div>`, arr(f.calls)];
     });
     return `<div class="pick fmap" data-k="${put(data)}"><div class="tree"></div><div class="panel info" aria-live="polite"></div></div>`;
   },
@@ -363,10 +403,10 @@ const B = {
   // Parts map: what each part does, who it receives from, who it sends to, what can fail in it.
   parts: b => {
     const items = arr(b.items), names = items.map(p => p.name);
-    const chip = n => names.includes(n) ? `<button type="button" class="chip" data-f="${esc(n)}">${esc(n)}</button>` : `<span class="chip">${esc(n)}</span>`;
+    const chip = n => names.includes(n) ? `<button type="button" class="chip txt" data-f="${esc(n)}">${esc(n)}</button>` : `<span class="chip txt">${esc(n)}</span>`;
     const data = items.map(p => {
       const from = items.filter(g => arr(g.to).includes(p.name)).map(g => g.name).concat(arr(p.by));
-      return [p.name, `<div class="in"><h3>${esc(p.name)}${p.layer ? ` <span class="pill">${esc(p.layer)}</span>` : ''}</h3>${p.file ? `<p><code>${esc(p.file)}</code></p>` : ''}${paras(p.job)}<p class="cl"><b>${UI.partFrom}</b> ${from.length ? from.map(chip).join(' ') : UI.none2}</p><p class="cl"><b>${UI.partTo}</b> ${arr(p.to).length ? arr(p.to).map(chip).join(' ') : UI.none2}</p>${p.fails ? `<div class="note"><b>${UI.partFails}</b> ${md(arr(p.fails).join(' '))}</div>` : ''}</div>`];
+      return [p.name, `<div class="in"><h3>${esc(p.name)}${p.layer ? ` <span class="pill">${esc(p.layer)}</span>` : ''}</h3>${p.file ? `<p><code>${esc(p.file)}</code></p>` : ''}${paras(p.job)}${callGraph(`<b>${esc(p.name)}</b>`, from.map(chip), arr(p.to).map(chip), UI.partFrom, UI.partTo)}${from.length ? '' : `<p class="cl"><b>${UI.partFrom}</b> ${UI.none2}</p>`}${arr(p.to).length ? '' : `<p class="cl"><b>${UI.partTo}</b> ${UI.none2}</p>`}${p.fails ? `<div class="note"><b>${UI.partFails}</b> ${md(arr(p.fails).join(' '))}</div>` : ''}</div>`, arr(p.to)];
     });
     return `<div class="pick fmap" data-k="${put(data)}"><div class="tree txt"></div><div class="panel info" aria-live="polite"></div></div>`;
   },
@@ -375,10 +415,10 @@ const B = {
   schema: b => {
     const card = t => `<div class="tb" data-t="${esc(t.name)}"><div class="tn">${esc(t.name)}${t.note ? `<span dir="auto">${md(t.note)}</span>` : ''}</div>${arr(t.cols).map(c => {
       const k = String(c[2] || ''), rest = k.replace(/\b(PK|FK)\b/g, '').replace(/\s+/g, ' ').trim();
-      return `<div class="col"><code>${esc(c[0])}</code><span class="ty">${esc(c[1] || '')}</span>${/\bPK\b/.test(k) ? '<b class="pk">PK</b>' : ''}${/\bFK\b/.test(k) ? '<b class="fk">FK</b>' : ''}${rest ? `<span class="cn">${esc(rest)}</span>` : ''}${c[3] ? `<button type="button" class="ref" data-to="${esc(String(c[3]).split('.')[0])}">&rarr; ${esc(c[3])}</button>` : ''}</div>`;
+      return `<div class="col" data-c="${esc(c[0])}"><code>${esc(c[0])}</code><span class="ty">${esc(c[1] || '')}</span>${/\bPK\b/.test(k) ? '<b class="pk">PK</b>' : ''}${/\bFK\b/.test(k) ? '<b class="fk">FK</b>' : ''}${rest ? `<span class="cn">${esc(rest)}</span>` : ''}${c[3] ? `<button type="button" class="ref" data-to="${esc(String(c[3]).split('.')[0])}" data-col="${esc(String(c[3]).split('.')[1] || '')}">&rarr; ${esc(c[3])}</button>` : ''}</div>`;
     }).join('')}</div>`;
-    const rels = arr(b.rels);
-    return `<div class="schema">${b.file ? `<p><code>${esc(b.file)}</code></p>` : ''}<div class="tbs">${arr(b.tables).map(card).join('')}</div>${rels.length ? table([UI.relFrom, UI.relTo, UI.relKind, UI.relWhy], rels.map(r => ['~' + r.from + '~', '~' + r.to + '~', r.kind ? '~' + r.kind + '~' : '', r.text || ''])) : ''}</div>`;
+    const rels = arr(b.rels), linked = arr(b.tables).some(t => arr(t.cols).some(c => c[3]));
+    return `<div class="schema" data-k="${put(rels)}">${b.file ? `<p><code>${esc(b.file)}</code></p>` : ''}${linked ? `<div class="row relc"><button type="button" class="rp">${UI.relPlay}</button><p class="relcap" aria-live="polite"></p></div>` : ''}<div class="tbs">${linked ? '<svg class="rl" aria-hidden="true"><path class="rll"/><circle class="rld" r="5" style="display:none"/></svg>' : ''}${arr(b.tables).map(card).join('')}</div>${rels.length ? table([UI.relFrom, UI.relTo, UI.relKind, UI.relWhy], rels.map(r => ['~' + r.from + '~', '~' + r.to + '~', r.kind ? '~' + r.kind + '~' : '', r.text || ''])) : ''}</div>`;
   },
 
   exam: b => {
@@ -434,10 +474,13 @@ const ico = k => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICON[
 
 // The journey has two views of the same steps: the stations as stacked layers the request
 // goes down through and comes back up, and the stations in a row. The reader picks one.
+// Who hands over to whom, as a small picture: the ones before, this one, the ones after, with the arrows moving.
+const callGraph = (mid, before, after, lb, la) => !before.length && !after.length ? '' : `<div class="cg">${before.length ? `<div class="cgc"><small>${lb}</small>${before.join('')}</div><i class="lk act fw"><i></i></i>` : ''}<div class="cgm">${mid}</div>${after.length ? `<i class="lk act fw"><i></i></i><div class="cgc"><small>${la}</small>${after.join('')}</div>` : ''}</div>`;
+
 function wireJourney(root) {
   const { nodes: N, sc, predict, ask } = REG[root.dataset.k], names = Object.keys(sc), q = s => root.querySelector(s), n = N.length;
   const K = N.map(kindOf), arrow = DIR == 'rtl' ? '←' : '→';
-  let S = sc[names[0]], i = 0, T = null, si = 0, view = 'iso';
+  let S = sc[names[0]], i = 0, T = null, si = 0, view = 'iso', tall = 0;
   try { if (localStorage['ep:view'] == 'flat') view = 'flat'; } catch (e) {}
   // Layered view, in SVG units: each station is a plate, the first one on top.
   const W = 252, CX = 126, HW = 120, HH = 30, TH = 16, P = 72, TOP = 14, H = TOP * 2 + (n - 1) * P + 2 * HH + TH;
@@ -450,7 +493,7 @@ function wireJourney(root) {
   const stage = () => view == 'iso'
     ? `<div class="stage iso"><div class="lbs">${N.map((x, j) => node(x, j, 1)).join('')}</div><div class="stk"><svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${`<ellipse class="shd" cx="${CX}" cy="${H - TOP + 2}" rx="${HW * .8}" ry="9"/>` + N.map((x, j) => plate(n - 1 - j)).join('')}<line class="ax" x1="${CX}" x2="${CX}" y1="${cy(0)}" y2="${cy(n - 1)}"/><line class="hopl" x1="${CX}" x2="${CX}"/><polygon class="hoph"/></svg><div class="packet"></div></div></div>`
     : `<div class="stage flat"><div class="packet"></div>${N.map((x, j) => (j ? `<i class="lk" data-l="${j - 1}"><i></i></i>` : '') + node(x, j)).join('')}</div>`;
-  root.innerHTML = `${ask ? `<div class="askq">${ask}</div>` : ''}<div class="row jtop">${names.length > 1 ? `<span class="row scn">${names.map(x => `<button type="button">${esc(x)}</button>`).join('')}</span>` : ''}<span class="row vw" role="group" aria-label="${UI.viewAs}"><button type="button" data-v="iso">${ico('box')}${UI.viewIso}</button><button type="button" data-v="flat">${ico('api')}${UI.viewFlat}</button></span></div><div class="jb"><div class="jv"></div><div class="jt"><div class="row ctl"><button type="button" class="main nx">${UI.next}</button><button type="button" class="pv">${UI.prev}</button><button type="button" class="pl">${UI.auto}</button><label class="gs"><input type="checkbox"${predict ? ' checked' : ''}> ${UI.guess}</label><span class="dots" aria-hidden="true"></span><span class="ct"></span></div><p class="gq" aria-live="polite"></p><div class="say" aria-live="polite"></div></div></div>`;
+  root.innerHTML = `${ask ? `<div class="askq">${ask}</div>` : ''}<div class="row jtop">${names.length > 1 ? `<span class="row scn">${names.map(x => `<button type="button">${esc(x)}</button>`).join('')}</span>` : ''}<span class="row vw" role="group" aria-label="${UI.viewAs}"><button type="button" data-v="iso">${ico('box')}${UI.viewIso}</button><button type="button" data-v="flat">${ico('api')}${UI.viewFlat}</button></span></div><div class="jb"><div class="jl"><div class="jv"></div><p class="gq" aria-live="polite"></p><div class="row ctl"><button type="button" class="pv">${UI.prev}</button><button type="button" class="main nx">${UI.next}</button><span class="ct"></span><span class="dots" aria-hidden="true"></span></div><div class="row ctl2"><button type="button" class="pl">${UI.auto}</button><label class="gs"><input type="checkbox"${predict ? ' checked' : ''}> ${UI.guess}</label></div></div><div class="jt"><div class="say" aria-live="polite"></div></div></div>`;
   const box = q('.gs input'), guessing = () => box.checked && i < S.length - 1;
   // Flat view only: put the packet above a station, measured on the page.
   const place = (at, inst) => {
@@ -465,27 +508,38 @@ function wireJourney(root) {
     for (let m = 1; m < i; m++) for (let l = Math.min(S[m - 1].at, S[m].at); l < Math.max(S[m - 1].at, S[m].at); l++) done.add(l);
     k.textContent = s.p || '';
     k.classList.toggle('err', s.bad);
+    root.classList.toggle('mv', !!moved && (dir == 'fw' || dir == 'bk'));
     if (view == 'iso') {
+      const hgt = q('.stk').offsetHeight, hl = q('.hopl'), hh = q('.hoph'), go = dir == 'fw' || dir == 'bk', cls = go ? ' ' + dir + (s.bad ? ' bad' : '') : ' no';
       if (!moved) k.style.transition = 'none';
-      k.style.top = pct(s.at);
+      k.style.transform = `translate(-50%,${(cy(s.at) / H * hgt).toFixed(1)}px) translateY(-50%)`;
       if (!moved) { k.offsetWidth; k.style.transition = ''; }
-      const hl = q('.hopl'), hh = q('.hoph'), go = dir == 'fw' || dir == 'bk';
-      hl.setAttribute('class', 'hopl ' + (go ? dir + (s.bad ? ' bad' : '') : 'no')); hh.setAttribute('class', 'hoph ' + (go ? dir + (s.bad ? ' bad' : '') : 'no'));
+      hl.setAttribute('class', 'hopl' + cls); hh.setAttribute('class', 'hoph' + cls);
       if (go) {
-        const a = cy(f), b = cy(s.at), m = (a + b) / 2, d = b > a ? 1 : -1;
-        hl.setAttribute('y1', a); hl.setAttribute('y2', b);
-        hh.setAttribute('points', pts([[CX - 8, m - 6 * d], [CX + 8, m - 6 * d], [CX, m + 7 * d]]));
+        // the line runs from the station the packet left to just before the one it reaches, and grows as the packet travels
+        const a = cy(f), b = cy(s.at), d = b > a ? 1 : -1, tip = b - d * 19, base = tip - d * 11, len = Math.abs(base - a);
+        hl.setAttribute('y1', a); hl.setAttribute('y2', base);
+        hh.setAttribute('points', pts([[CX - 8, base], [CX + 8, base], [CX, tip]]));
+        hl.style.transition = 'none'; hl.style.strokeDasharray = len; hl.style.strokeDashoffset = moved ? len : 0;
+        if (moved) { hl.getBoundingClientRect(); hl.style.transition = ''; hl.style.strokeDashoffset = 0; hh.setAttribute('class', 'hoph' + cls + ' late'); }
       }
       all('.pl8', root).forEach(g => { const x = +g.dataset.n; g.setAttribute('class', 'pl8' + (x == s.at ? (s.bad ? ' off' : ' on') : seen.has(x) ? ' seen' : '')); });
     } else {
       if (moved && f != null) place(f, true);
       place(s.at, !moved);
-      all('.lk', root).forEach(l => { const x = +l.dataset.l, act = (dir == 'fw' && x >= f && x < s.at) || (dir == 'bk' && x >= s.at && x < f); l.className = 'lk' + (act ? ' act ' + dir + (s.bad ? ' bad' : '') : done.has(x) ? ' done' : ''); });
+      all('.lk', root).forEach(l => {
+        const x = +l.dataset.l, act = (dir == 'fw' && x >= f && x < s.at) || (dir == 'bk' && x >= s.at && x < f), st = l.firstChild;
+        l.className = 'lk' + (act ? ' act ' + dir + (s.bad ? ' bad' : '') : done.has(x) ? ' done' : '');
+        // the line grows from the station the packet left, while the packet travels
+        if (act && moved) { st.style.transition = 'none'; st.style.transform = innerWidth <= 700 ? 'scaleY(0)' : 'scaleX(0)'; st.offsetWidth; st.style.transition = ''; }
+        st.style.transform = '';
+      });
     }
     k.classList.add('show');
     all('.node', root).forEach(b => { const x = +b.dataset.n; b.className = 'node' + (x == s.at ? (s.bad ? ' off' : ' on') : seen.has(x) ? ' seen' : ''); });
     const hop = dir == 'in' ? `<b>${UI.hopIn}</b> <bdi>${esc(N[s.at][0])}</bdi>` : dir ? `<b>${dir == 'fw' ? UI.hopFw : UI.hopBk}</b> <bdi>${esc(N[f][0])}</bdi> ${arrow} <bdi>${esc(N[s.at][0])}</bdi>` : '';
-    q('.say').innerHTML = `${hop ? `<p class="hop ${dir}${s.bad ? ' bad' : ''}">${hop}</p>` : ''}<h3>${i + 1}. ${s.t}</h3><p>${s.d}</p>${s.e ? `<p class="fx"><b>${UI.effect}</b> ${s.e}</p>` : ''}${s.c ? codeBox(s.c) : ''}${s.s ? `<span class="shape">${s.s}</span><br>` : ''}${s.f ? `<code>${esc(s.f)}</code> ${lineNo(s.n)}` : ''}`;
+    q('.say').innerHTML = `${hop ? `<p class="hop ${dir}${s.bad ? ' bad' : ''}">${hop}</p>` : ''}<h3>${i + 1}. ${s.t}</h3><p>${s.d}</p>${s.c ? codeBox(s.c) : ''}${s.f || s.s ? `<p class="src">${s.f ? `<code>${esc(s.f)}</code> ${lineNo(s.n)} ` : ''}${s.s ? `<span class="shape">${s.s}</span>` : ''}</p>` : ''}${s.e ? `<p class="fx"><b>${UI.effect}</b> ${s.e}</p>` : ''}`;
+    const say = q('.say'); tall = Math.max(tall, say.offsetHeight); say.style.minHeight = tall + 'px';   // the box only grows, so the page does not jump at every step
     q('.ct').textContent = `${i + 1} ${UI.of} ${S.length}`;
     q('.dots').innerHTML = S.map((x, m) => `<i class="${m < i ? 'd' : m == i ? 'c' : ''}"></i>`).join('');
     q('.pv').disabled = !i; q('.nx').disabled = i == S.length - 1;
@@ -495,19 +549,22 @@ function wireJourney(root) {
   const show = v => {
     view = v; try { localStorage['ep:view'] = v; } catch (e) {}
     root.classList.toggle('v-iso', v == 'iso');
+    tall = 0; q('.say').style.minHeight = '';
     q('.jv').innerHTML = stage();
     all('.vw button', root).forEach(b => b.setAttribute('aria-pressed', b.dataset.v == v));
     draw();
   };
   const go = m => { i = m; draw(true); };
-  const stop = () => { clearInterval(T); T = null; q('.pl').textContent = UI.auto; };
+  const stop = () => { clearTimeout(T); T = null; q('.pl').textContent = UI.auto; };
   q('.nx').onclick = () => { stop(); go(i + 1); };
   q('.pv').onclick = () => { stop(); i--; draw(); };
+  // Play: the first move comes at once, then one step every few seconds, to watch the whole trip. Reading is done with Next.
   q('.pl').onclick = () => {
     if (T) return stop();
-    if (i == S.length - 1) i = 0;
-    draw(); q('.pl').textContent = UI.stop;
-    T = setInterval(() => { if (!root.isConnected) return stop(); if (i < S.length - 1) go(i + 1); if (i == S.length - 1) stop(); }, 12000);
+    if (i == S.length - 1) { i = 0; draw(); }
+    q('.pl').textContent = UI.stop;
+    const tick = () => { if (!root.isConnected) return stop(); go(i + 1); if (i >= S.length - 1) stop(); else T = setTimeout(tick, 3200); };
+    T = setTimeout(tick, 600);
   };
   // Guess mode: click the station you think receives the request next.
   q('.jv').onclick = e => {
@@ -521,9 +578,12 @@ function wireJourney(root) {
   all('.vw button', root).forEach(b => b.onclick = () => show(b.dataset.v));
   all('.scn button', root).forEach((b, m, l) => b.onclick = () => { stop(); press(l, m); S = sc[names[m]]; si = m; i = 0; draw(); });
   press(all('.scn button', root), 0);
-  addEventListener('resize', () => root.isConnected && view == 'flat' && place(S[i].at, true));
+  // Only a change of width moves things. A phone fires resize whenever its address bar hides, and that must not cut a move short.
+  let wide = innerWidth;
+  addEventListener('resize', () => { if (!root.isConnected || innerWidth == wide) return; wide = innerWidth; tall = 0; q('.say').style.minHeight = ''; draw(); });
+  document.addEventListener('ep:show', () => { if (root.isConnected && root.offsetParent) { tall = 0; q('.say').style.minHeight = ''; draw(); } });
   show(view);
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => root.isConnected && view == 'flat' && place(S[i].at, true));
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => root.isConnected && draw());
 }
 
 function wirePick(root) {
@@ -578,25 +638,100 @@ function wireTry(root) {
 }
 
 function wireFuncs(root) {
-  const L = REG[root.dataset.k], tree = root.firstElementChild, out = root.lastElementChild; let used = 0;
-  const open = n => {
-    press(all('button', tree), n); out.innerHTML = L[n][1];
-    all('.chip[data-f]', out).forEach(c => c.onclick = () => open(L.findIndex(x => x[0] == c.dataset.f)));
-    if (used && innerWidth <= 700) out.scrollIntoView({ block: 'center' }); used = 1;
+  const L = REG[root.dataset.k], tree = root.firstElementChild, out = root.lastElementChild, B = () => all('button', tree);
+  let used = 0, T = null, C = null, pos = 0, tall = 0;
+  const idx = name => L.findIndex(x => x[0] == name);
+  // The chain from one item down: the longest path through the items on this map, which is the one that reaches the data.
+  const chain = n => {
+    let left = 3000;
+    const deep = (m, seen) => { let best = [m]; if (seen.length < 11) arr(L[m][2]).map(idx).forEach(x => { if (x >= 0 && x != m && !seen.includes(x) && left-- > 0) { const p = [m].concat(deep(x, seen.concat(m))); if (p.length > best.length) best = p; } }); return best; };
+    return deep(n, []);
   };
-  L.forEach((x, n) => { const b = mk('button', esc(x[0])); b.type = 'button'; b.onclick = () => open(n); tree.append(b); });
+  const stop = () => { clearTimeout(T); T = null; };
+  const clear = () => { stop(); C = null; tall = 0; out.style.minHeight = ''; B().forEach(b => b.removeAttribute('data-step')); };
+  const open = (n, quiet) => {
+    press(B(), n);
+    const c = C || chain(n);
+    out.innerHTML = L[n][1] + (c.length > 1 ? `<div class="row chr"><button type="button" class="chn">${T ? UI.stop : UI.chain}</button><span class="trail${tree.classList.contains('txt') ? ' txt' : ''}">${c.map((m, k) => `<span class="ti">${k ? '<i></i>' : ''}<span class="${C && k == pos ? 'on' : ''}">${esc(L[m][0])}</span></span>`).join('')}</span></div>` : '');
+    all('.chip[data-f]', out).forEach(ch => ch.onclick = () => { clear(); open(idx(ch.dataset.f)); });
+    const p = out.querySelector('.chn');
+    if (p) p.onclick = () => {
+      if (T) { stop(); return open(n, true); }
+      C = chain(C ? C[0] : n); pos = 0;
+      B().forEach((b, m) => C.includes(m) ? b.dataset.step = C.indexOf(m) + 1 : b.removeAttribute('data-step'));
+      const tick = () => { if (!root.isConnected) return stop(); pos++; if (pos >= C.length - 1) stop(); else T = setTimeout(tick, 2400); open(C[pos], true); };
+      T = setTimeout(tick, 900); open(C[0], true);
+    };
+    if (C) { tall = Math.max(tall, out.offsetHeight); out.style.minHeight = tall + 'px'; }
+    if (used && !quiet && innerWidth <= 700) out.scrollIntoView({ block: 'center' }); used = 1;
+  };
+  L.forEach((x, n) => { const b = mk('button', esc(x[0])); b.type = 'button'; b.onclick = () => { clear(); open(n); }; tree.append(b); });
   if (L.length) open(0);
 }
-
-function wireSchema(root) {
-  all('.ref', root).forEach(b => b.onclick = () => {
-    const t = all('.tb', root).find(x => x.dataset.t == b.dataset.to);
-    if (!t) return;
-    t.classList.add('hit'); t.scrollIntoView({ block: 'nearest' });
-    setTimeout(() => t.classList.remove('hit'), 1800);
-  });
+// Sequence diagram: everything is shown at first; Next and Play show it one message at a time.
+function wireSeq(root) {
+  const M = all('.m', root), A = all('.actor', root), q = s => root.querySelector(s), tw = q('.tw');
+  if (!q('.ctl')) return;
+  let i = -1, T = null;
+  const draw = () => {
+    M.forEach((m, n) => { m.classList.toggle('hid', i >= 0 && n > i); m.classList.toggle('now', n == i); });
+    A.forEach((a, n) => a.classList.toggle('on', i >= 0 && (n == +M[i].dataset.f || n == +M[i].dataset.t)));
+    q('.ct').textContent = i >= 0 ? `${i + 1} ${UI.of} ${M.length}` : '';
+    q('.pv').disabled = i <= 0; q('.nx').disabled = i == M.length - 1; q('.al').disabled = i < 0;
+    if (i >= 0 && tw.scrollWidth > tw.clientWidth) { const m = M[i].getBoundingClientRect(), w = tw.getBoundingClientRect(); tw.scrollLeft += m.left + m.width / 2 - (w.left + w.width / 2); }
+  };
+  const stop = () => { clearInterval(T); T = null; q('.pl').textContent = UI.auto; };
+  q('.nx').onclick = () => { stop(); i++; draw(); };
+  q('.pv').onclick = () => { stop(); i--; draw(); };
+  q('.al').onclick = () => { stop(); i = -1; draw(); };
+  q('.pl').onclick = () => {
+    if (T) return stop();
+    i = i < 0 || i == M.length - 1 ? 0 : i + 1; draw(); q('.pl').textContent = UI.stop;
+    T = setInterval(() => { if (!root.isConnected) return stop(); i++; draw(); if (i >= M.length - 1) stop(); }, 1700);
+  };
+  draw();
 }
-
+// Stored data: a foreign key draws a line to the column it points to, through the gaps between the cards.
+function wireSchema(root) {
+  const refs = all('.ref', root), box = root.querySelector('.tbs'), path = root.querySelector('.rll'), dot = root.querySelector('.rld'), cap = root.querySelector('.relcap'), play = root.querySelector('.rp'), R = arr(REG[root.dataset.k]);
+  if (!refs.length || !path) return;
+  let cur = -1, T = null;
+  const show = (n, anim) => {
+    cur = n; press(refs, n);
+    all('.hit', root).forEach(x => x.classList.remove('hit'));
+    const b = refs[n], src = b.closest('.col'), st = b.closest('.tb'), tt = all('.tb', root).find(x => x.dataset.t == b.dataset.to);
+    if (!tt) { path.setAttribute('d', ''); dot.style.display = 'none'; if (cap) cap.innerHTML = ''; return; }
+    const dst = all('.col', tt).find(c => c.dataset.c == b.dataset.col) || tt.querySelector('.tn');
+    const O = box.getBoundingClientRect(), s = src.getBoundingClientRect(), d = dst.getBoundingClientRect(), sc = st.getBoundingClientRect(), tc = tt.getBoundingClientRect(), G = 7;
+    const sy = s.top + s.height / 2 - O.top, dy = d.top + d.height / 2 - O.top;
+    let P;
+    if (Math.abs(sc.left - tc.left) < 4) { const x = sc.left - O.left; P = [[x, sy], [x - G, sy], [x - G, dy], [x, dy]]; }   // one above the other
+    else {
+      const left = tc.left < sc.left, sx = (left ? sc.left : sc.right) - O.left, gs = sx + (left ? -G : G), tx = (left ? tc.right : tc.left) - O.left, gt = tx + (left ? G : -G);
+      if (Math.abs(gs - gt) < 3) P = [[sx, sy], [gs, sy], [gs, dy], [tx, dy]];                                                // neighbours share one gap
+      else { const ly = Math.max(sc.top, tc.top) - O.top - G; P = [[sx, sy], [gs, sy], [gs, ly], [gt, ly], [gt, dy], [tx, dy]]; }
+    }
+    path.setAttribute('d', 'M' + P.map(p => p.map(v => Math.round(v * 10) / 10).join(' ')).join('L'));
+    const len = path.getTotalLength ? path.getTotalLength() : 0, end = P[P.length - 1];
+    path.style.transition = 'none'; path.style.strokeDasharray = len; path.style.strokeDashoffset = anim ? len : 0;
+    dot.style.display = ''; dot.setAttribute('cx', end[0]); dot.setAttribute('cy', end[1]); dot.setAttribute('class', 'rld' + (anim ? ' late' : ''));
+    if (anim) { path.getBoundingClientRect(); path.style.transition = ''; path.style.strokeDashoffset = 0; }
+    src.classList.add('hit'); dst.classList.add('hit'); tt.classList.add('hit');
+    const a = st.dataset.t + '.' + src.dataset.c, z = b.dataset.to + (b.dataset.col ? '.' + b.dataset.col : ''), rel = R.find(r => (r.to == a && r.from == z) || (r.from == a && r.to == z));
+    if (cap) cap.innerHTML = `<span dir="ltr"><code>${esc(a)}</code> &rarr; <code>${esc(z)}</code></span>${rel ? `${rel.kind ? ` <b dir="ltr">${esc(rel.kind)}</b>` : ''} ${md(rel.text || '')}` : ''}`;
+  };
+  const stop = () => { clearInterval(T); T = null; if (play) play.textContent = UI.relPlay; };
+  refs.forEach((b, n) => b.onclick = () => { stop(); show(n, true); });
+  if (play) play.onclick = () => {
+    if (T) return stop();
+    let n = 0; show(0, true); play.textContent = UI.stop;
+    if (refs.length < 2) return stop();
+    T = setInterval(() => { if (!root.isConnected) return stop(); show(++n, true); if (n >= refs.length - 1) stop(); }, 2600);
+  };
+  let wide = innerWidth;
+  addEventListener('resize', () => { if (!root.isConnected || innerWidth == wide) return; wide = innerWidth; if (cur >= 0) show(cur, false); });
+  document.addEventListener('ep:show', () => root.isConnected && root.offsetParent && cur >= 0 && show(cur, false));
+}
 function wireCmd(b) {
   b.onclick = async () => {
     const p = b.previousElementSibling;
@@ -683,7 +818,9 @@ function wireTerms() {
 }
 
 // ---------- progress: what the reader finished and the points they earned, kept in this browser ----------
-let ST = { done: {}, got: {}, pts: 0 }, SKEY = '', SECS = [];
+let ST = { done: {}, got: {}, pts: 0 }, SKEY = '', SECS = [], NAV = {};
+// The lesson shows one section at a time unless the reader asks for the whole page.
+const one = () => document.body.classList.contains('one');
 function loadState(D) {
   SKEY = 'ep:' + (D.course || '') + ':' + (D.n || D.title || '');
   ST = { done: {}, got: {}, pts: 0 };
@@ -703,10 +840,33 @@ function paint() {
     all('[data-s]').filter(e => e.dataset.s == id).forEach(e => { e.classList.toggle('ok', ok); e.querySelector('b').innerHTML = ok ? '&#10003;' : i + 1; });
     const s = $(id); if (!s) return;
     s.classList.toggle('ok', ok);
-    const b = s.querySelector('.done button'); if (b) b.textContent = ok ? UI.doneMark : UI.done;
+    const b = s.querySelector('.done .main'), nx = SECS[i + 1];
+    if (b) b.innerHTML = one() && nx ? `<b>${ok ? UI.next : UI.go}</b><small>${esc(NAV[nx])}</small>` : `<b>${ok ? UI.doneMark : UI.done}</b>`;
   });
   const f = document.querySelector('.finish');
   if (f) { f.hidden = !SECS.length || n < SECS.length; f.querySelector('p').textContent = UI.finishP.replace('{n}', ST.pts); }
+}
+// Go to the top at once: a new section should appear in place, not after a long smooth scroll.
+const jumpTop = () => { const h = document.documentElement, v = h.style.scrollBehavior; h.style.scrollBehavior = 'auto'; scrollTo(0, 0); h.style.scrollBehavior = v; };
+// Show one section (in the one-at-a-time view) and tell the drawings in it to measure themselves again.
+function goSec(id, top, quiet) {
+  const i = SECS.indexOf(id); if (i < 0) return;
+  ST.at = id; saveState();
+  all('main section').forEach(s => s.classList.toggle('show', s.id == id));
+  document.body.classList.toggle('first', i == 0); document.body.classList.toggle('last', i == SECS.length - 1);
+  all('.stn').forEach(a => a.classList.toggle('cur', a.dataset.s == id));
+  if (one() && !quiet) try { history.replaceState(null, '', '#' + encodeURIComponent(id)); } catch (e) {}
+  if (one()) { if (top !== false) jumpTop(); const st = document.querySelector('.stn.cur'), tr = st && st.parentNode; if (tr && tr.scrollWidth > tr.clientWidth) tr.scrollLeft += st.getBoundingClientRect().left - tr.getBoundingClientRect().left - tr.clientWidth / 2; }
+  else if (top !== false) $(id).scrollIntoView();
+  document.dispatchEvent(new Event('ep:show'));
+}
+function setFlow(v, first) {
+  document.body.classList.toggle('one', v == 'one');
+  try { localStorage['ep:flow'] = v; } catch (e) {}
+  const b = document.querySelector('.flow'), at = ST.at && SECS.includes(ST.at) ? ST.at : SECS[0];
+  if (b) { b.title = v == 'one' ? UI.flowAll : UI.flowOne; b.setAttribute('aria-label', b.title); }
+  paint(); goSec(at, false, first);
+  if (!first) { if (v == 'one') jumpTop(); else if ($(at)) $(at).scrollIntoView(); }
 }
 function celebrate() {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -771,30 +931,42 @@ function renderLesson(D) {
   document.title = title;
   SECS = secs.map(s => s.id); ST.total = SECS.length;
   const strip = t => String(t || '').replace(/^\s*\d+\s*[.)\-:]\s*/, '');
+  NAV = {}; secs.forEach(s => NAV[s.id] = strip(s.nav));
   const link = x => x ? `<a href="${esc(x.href)}">${esc(x.label)}</a>` : '<span></span>';
-  document.body.innerHTML = `<div class="bar"><div class="wrap">${D.home ? `<a class="home" href="${esc(D.home)}">${UI.home}</a>` : ''}<div class="track">${secs.map((s, i) => `<a class="stn" href="#${esc(s.id)}" data-s="${esc(s.id)}" title="${esc(strip(s.nav))}"><b>${i + 1}</b></a>`).join('')}</div><span class="xp" title="${UI.points}">&#9733; <b>${ST.pts}</b></span><button type="button" class="mode" aria-label="${UI.mode}" title="${UI.mode}"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M20.3 14.6A8.5 8.5 0 0 1 9.4 3.7a8.5 8.5 0 1 0 10.9 10.9z"/></svg></button></div></div><header class="hero"><div class="wrap">${D.n ? `<span class="n" aria-hidden="true">${D.n}</span>` : ''}${D.home ? `<a class="crumb" href="${esc(D.home)}">${esc(D.course || UI.home)}</a>` : ''}${D.ref ? `<a class="crumb" href="${esc(D.ref)}">${UI.ref}</a>` : ''}<h1>${mdPlain(D.title || '')}</h1>${D.lead ? `<p>${mdPlain(D.lead)}</p>` : ''}<ol class="route">${secs.map((s, i) => `<li><a href="#${esc(s.id)}" data-s="${esc(s.id)}"><b>${i + 1}</b><span>${mdPlain(strip(s.nav))}</span></a></li>`).join('')}</ol></div></header><main class="wrap">${D.checked ? '' : `<div class="note">${UI.unchecked}</div>`}${secs.map((s, i) => `<section id="${esc(s.id)}"><div class="sh"><span class="num">${i + 1}</span><h2>${mdPlain(strip(s.title))}</h2></div>${s.html}<div class="done"><button type="button" class="main" data-d="${esc(s.id)}">${UI.done}</button></div></section>`).join('')}<div class="finish" hidden><h2>${UI.finishT}</h2><p></p>${D.next ? `<a href="${esc(D.next.href)}">${esc(D.next.label)}</a>` : ''}</div><div class="next">${link(D.prev)}${link(D.next)}</div>${D.checked ? `<p class="chk">${UI.checked}: ${D.checked.lines}</p>` : ''}</main>`;
+  document.body.innerHTML = `<div class="bar"><div class="wrap">${D.home ? `<a class="home" href="${esc(D.home)}">${UI.home}</a>` : ''}<div class="track">${secs.map((s, i) => `<a class="stn" href="#${esc(s.id)}" data-s="${esc(s.id)}" title="${esc(strip(s.nav))}"><b>${i + 1}</b></a>`).join('')}</div><span class="xp" title="${UI.points}">&#9733; <b>${ST.pts}</b></span><button type="button" class="mode flow"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M5 6h14M5 12h14M5 18h14"/></svg></button><button type="button" class="mode" aria-label="${UI.mode}" title="${UI.mode}"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M20.3 14.6A8.5 8.5 0 0 1 9.4 3.7a8.5 8.5 0 1 0 10.9 10.9z"/></svg></button></div></div><header class="hero"><div class="wrap">${D.n ? `<span class="n" aria-hidden="true">${D.n}</span>` : ''}${D.home ? `<a class="crumb" href="${esc(D.home)}">${esc(D.course || UI.home)}</a>` : ''}${D.ref ? `<a class="crumb" href="${esc(D.ref)}">${UI.ref}</a>` : ''}<h1>${mdPlain(D.title || '')}</h1>${D.lead ? `<p>${mdPlain(D.lead)}</p>` : ''}<ol class="route">${secs.map((s, i) => `<li><a href="#${esc(s.id)}" data-s="${esc(s.id)}"><b>${i + 1}</b><span>${mdPlain(strip(s.nav))}</span></a></li>`).join('')}</ol></div></header><main class="wrap">${D.checked ? '' : `<div class="note">${UI.unchecked}</div>`}${secs.map((s, i) => `<section id="${esc(s.id)}"><div class="sh"><span class="num">${i + 1}</span><h2>${mdPlain(strip(s.title))}</h2></div>${s.html}<div class="done">${i ? `<button type="button" class="bk" data-g="${esc(secs[i - 1].id)}">${UI.prev}</button>` : '<span></span>'}<button type="button" class="main" data-d="${esc(s.id)}"></button></div></section>`).join('')}<div class="finish" hidden><h2>${UI.finishT}</h2><p></p>${D.next ? `<a href="${esc(D.next.href)}">${esc(D.next.label)}</a>` : ''}</div><div class="next">${link(D.prev)}${link(D.next)}</div>${D.checked ? `<p class="chk">${UI.checked}: ${D.checked.lines}</p>` : ''}</main>`;
   all('.j').forEach(wireJourney); all('.pick:not(.fmap)').forEach(wirePick); all('.fmap').forEach(wireFuncs); all('.quiz').forEach(wireQuiz); all('.mt').forEach(wireMatch);
-  all('.trace').forEach(wireTrace); all('.schema').forEach(wireSchema); all('.try').forEach(wireTry); all('.cmd button').forEach(wireCmd); all('.exam').forEach(wireExam); all('.rehearse').forEach(wireRehearse);
+  all('.trace').forEach(wireTrace); all('.schema').forEach(wireSchema); all('.sqw').forEach(wireSeq); all('.try').forEach(wireTry); all('.cmd button').forEach(wireCmd); all('.exam').forEach(wireExam); all('.rehearse').forEach(wireRehearse);
   all('.fc').forEach(b => b.onclick = () => b.classList.toggle('flip'));
   wireTerms();
   // Finishing a section fills its station on the track; finishing the last one ends the lesson.
-  all('.done button').forEach(b => b.onclick = () => {
-    const id = b.dataset.d, was = SECS.every(x => ST.done[x]);
+  all('.done .main').forEach(b => b.onclick = () => {
+    const id = b.dataset.d, was = SECS.every(x => ST.done[x]), nx = SECS[SECS.indexOf(id) + 1];
     ST.done[id] = 1; saveState(); gain(10, 's:' + id); paint();
-    if (!was && SECS.every(x => ST.done[x])) { celebrate(); document.querySelector('.finish').scrollIntoView({ block: 'center' }); }
-    else { const nx = $(SECS[SECS.indexOf(id) + 1]); if (nx) nx.scrollIntoView(); }
+    const fin = !was && SECS.every(x => ST.done[x]);
+    if (fin) celebrate();
+    if (nx && (one() || !fin)) goSec(nx);
+    else if (fin || !nx) { const f = document.querySelector('.finish'); if (!f.hidden) f.scrollIntoView({ block: 'center' }); }
   });
-  document.querySelector('.mode').onclick = () => setMode(document.documentElement.dataset.mode == 'dark' ? 'light' : 'dark');
-  paint(); saveState();
+  all('.done .bk').forEach(b => b.onclick = () => goSec(b.dataset.g));
+  // On the track and in the list of sections, a click opens that section.
+  all('a[data-s]').forEach(a => a.onclick = e => { e.preventDefault(); goSec(a.dataset.s); });
+  document.querySelector('.mode:not(.flow)').onclick = () => setMode(document.documentElement.dataset.mode == 'dark' ? 'light' : 'dark');
+  document.querySelector('.flow').onclick = () => setFlow(one() ? 'all' : 'one');
+  saveState();
   if ('IntersectionObserver' in window) {
-    const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) all('.stn').forEach(a => a.classList.toggle('cur', a.dataset.s == e.target.id)); }), { rootMargin: '-45% 0px -50% 0px' });
+    const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting && !one()) all('.stn').forEach(a => a.classList.toggle('cur', a.dataset.s == e.target.id)); }), { rootMargin: '-45% 0px -50% 0px' });
     all('main section').forEach(x => io.observe(x));
   }
   if (D.script) {
     try { new Function('$', 'all', 'mk', 'esc', 'press', 'DATA', 'UI', D.script)($, all, mk, esc, press, D, UI); }
     catch (e) { document.querySelector('main').prepend(mk('div', `${UI.scriptErr} ${esc(e.message)}`, 'note')); setTimeout(() => { throw e; }); }
   }
-  if (location.hash.length > 1) { const t = $(decodeURIComponent(location.hash.slice(1))); if (t) t.scrollIntoView(); }
+  // Open where the link points, else where the reader stopped last time, else the first section.
+  let flow = 'one', want = ''; try { flow = localStorage['ep:flow'] || flow; } catch (e) {}
+  if (location.hash.length > 1) { let t = null; try { t = $(decodeURIComponent(location.hash.slice(1))); } catch (e) {} t = t && t.closest('section'); if (t) want = t.id; }
+  if (want) ST.at = want;
+  setFlow(flow == 'all' ? 'all' : 'one', true);
+  if (want && !one()) $(want).scrollIntoView();
 }
 
 // One card per lesson, with how far the reader got in it.
@@ -855,6 +1027,7 @@ function player() {
     const C = S.course || {};
     setup({ lang: C.lang, dir: C.dir, ui: C.ui, theme: C.theme });
     document.title = C.title || UI.playerTitle;
+    document.body.className = '';
     document.body.innerHTML = `<div class="bar"><div class="wrap"><div class="track"></div><button type="button" class="mode" aria-label="${UI.mode}" title="${UI.mode}"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M20.3 14.6A8.5 8.5 0 0 1 9.4 3.7a8.5 8.5 0 1 0 10.9 10.9z"/></svg></button></div></div><header class="hero"><div class="wrap"><h1>${esc(C.title || UI.playerTitle)}</h1><p>${esc(C.lead || UI.playerLead)}</p></div></header><main class="wrap lessons"><div class="panel"><label class="f"><b>${UI.choose}</b><br><input type="file" id="pf" accept=".json,application/json" multiple></label><p class="fb" aria-live="polite">${msg || ''}</p>${S.lessons.length ? `<button type="button" id="pc">${UI.clear}</button>` : ''}</div>${lessonCards(C.title, S.lessons.map((l, i) => ({ n: i + 1, i, name: l.data.title || l.name })))}</main>`;
     document.querySelector('.mode').onclick = () => setMode(document.documentElement.dataset.mode == 'dark' ? 'light' : 'dark');
     $('pf').onchange = e => load([...e.target.files]);

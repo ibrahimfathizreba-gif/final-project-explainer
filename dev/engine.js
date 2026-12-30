@@ -69,16 +69,16 @@ const B = {
     return `<div class="panel j" data-k="${put({ nodes: b.nodes, sc, predict: !!b.predict, ask: b.ask && md(b.ask) })}"></div>`;
   },
 
-  // Sequence diagram, drawn with a grid so it follows the page direction.
+  // Sequence diagram, drawn with a grid so it follows the page direction. It can be played one message at a time.
   seq: b => {
     const A = arr(b.actors), n = A.length, cols = `grid-template-columns:repeat(${n},minmax(0,1fr))`;
     const lives = A.map((a, i) => `<i class="life" style="inset-inline-start:calc(${i + .5} * 100% / ${n})"></i>`).join('');
     const msgs = arr(b.msgs).map((m, i) => {
       const lo = Math.min(m.from, m.to), hi = Math.max(m.from, m.to), span = hi - lo + 1;
       const cls = m.from == m.to ? 'self' : m.from < m.to ? 'fw' : 'bk';
-      return `<div class="m ${cls}${m.kind ? ' ' + esc(m.kind) : ''}" style="grid-column:${lo + 1}/${hi + 2};grid-row:${i + 1};${span > 1 ? `margin-inline:calc(50% / ${span})` : ''}"><span class="lb"><b>${i + 1}</b> ${md(m.text || '')}</span>${cls == 'self' ? '' : '<i class="ar"></i>'}</div>`;
+      return `<div class="m ${cls}${m.kind ? ' ' + esc(m.kind) : ''}" data-f="${+m.from}" data-t="${+m.to}" style="grid-column:${lo + 1}/${hi + 2};grid-row:${i + 1};${span > 1 ? `margin-inline:calc(50% / ${span})` : ''}"><span class="lb"><b>${i + 1}</b> ${md(m.text || '')}</span>${cls == 'self' ? '' : '<i class="ar"></i>'}</div>`;
     }).join('');
-    return `<div class="tw sq"><div class="seq" style="min-width:${n * 150}px"><div class="actors" style="${cols}">${A.map(a => `<div class="actor">${mdPlain(a)}</div>`).join('')}</div><div class="msgs" style="${cols}">${lives}${msgs}</div></div></div>`;
+    return `<div class="sqw"><div class="tw sq"><div class="seq" style="min-width:${n * 150}px"><div class="actors" style="${cols}">${A.map(a => `<div class="actor">${mdPlain(a)}</div>`).join('')}</div><div class="msgs" style="${cols}">${lives}${msgs}</div></div></div>${arr(b.msgs).length > 1 ? `<div class="row ctl"><button type="button" class="pv">${UI.prev}</button><button type="button" class="main nx">${UI.next}</button><span class="ct"></span><span class="row ctl2"><button type="button" class="pl">${UI.auto}</button><button type="button" class="pl al">${UI.all}</button></span></div>` : ''}</div>`;
   },
 
   // List on one side, explanation on the other. Item content is static blocks or one string.
@@ -108,8 +108,8 @@ const B = {
     const items = arr(b.items), names = items.map(f => f.name);
     const chip = n => names.includes(n) ? `<button type="button" class="chip" data-f="${esc(n)}">${esc(n)}</button>` : `<span class="chip">${esc(n)}</span>`;
     const data = items.map(f => {
-      const callers = items.filter(g => arr(g.calls).includes(f.name)).map(g => g.name).concat(arr(f.by));
-      return [f.name, `<div class="in"><h3><code>${esc(f.name)}</code>${f.layer ? ` <span class="pill">${esc(f.layer)}</span>` : ''}</h3><p><code>${esc(f.file)}</code> ${lineNo(f.n)}</p>${codeBox(f.sig || '')}${paras(f.job)}<p class="cl"><b>${UI.calls}</b> ${arr(f.calls).length ? arr(f.calls).map(chip).join(' ') : UI.noCalls}</p>${callers.length ? `<p class="cl"><b>${UI.calledBy}</b> ${callers.map(chip).join(' ')}</p>` : ''}</div>`];
+      const callers = items.filter(g => arr(g.calls).includes(f.name)).map(g => chip(g.name)).concat(arr(f.by).map(s => `<span class="chip txt">${esc(s)}</span>`));
+      return [f.name, `<div class="in"><h3><code>${esc(f.name)}</code>${f.layer ? ` <span class="pill">${esc(f.layer)}</span>` : ''}</h3><p><code>${esc(f.file)}</code> ${lineNo(f.n)}</p>${codeBox(f.sig || '')}${paras(f.job)}${callGraph(`<code>${esc(f.name)}</code>`, callers, arr(f.calls).map(chip), UI.calledBy, UI.calls)}${arr(f.calls).length ? '' : `<p class="cl"><b>${UI.calls}</b> ${UI.noCalls}</p>`}</div>`, arr(f.calls)];
     });
     return `<div class="pick fmap" data-k="${put(data)}"><div class="tree"></div><div class="panel info" aria-live="polite"></div></div>`;
   },
@@ -117,10 +117,10 @@ const B = {
   // Parts map: what each part does, who it receives from, who it sends to, what can fail in it.
   parts: b => {
     const items = arr(b.items), names = items.map(p => p.name);
-    const chip = n => names.includes(n) ? `<button type="button" class="chip" data-f="${esc(n)}">${esc(n)}</button>` : `<span class="chip">${esc(n)}</span>`;
+    const chip = n => names.includes(n) ? `<button type="button" class="chip txt" data-f="${esc(n)}">${esc(n)}</button>` : `<span class="chip txt">${esc(n)}</span>`;
     const data = items.map(p => {
       const from = items.filter(g => arr(g.to).includes(p.name)).map(g => g.name).concat(arr(p.by));
-      return [p.name, `<div class="in"><h3>${esc(p.name)}${p.layer ? ` <span class="pill">${esc(p.layer)}</span>` : ''}</h3>${p.file ? `<p><code>${esc(p.file)}</code></p>` : ''}${paras(p.job)}<p class="cl"><b>${UI.partFrom}</b> ${from.length ? from.map(chip).join(' ') : UI.none2}</p><p class="cl"><b>${UI.partTo}</b> ${arr(p.to).length ? arr(p.to).map(chip).join(' ') : UI.none2}</p>${p.fails ? `<div class="note"><b>${UI.partFails}</b> ${md(arr(p.fails).join(' '))}</div>` : ''}</div>`];
+      return [p.name, `<div class="in"><h3>${esc(p.name)}${p.layer ? ` <span class="pill">${esc(p.layer)}</span>` : ''}</h3>${p.file ? `<p><code>${esc(p.file)}</code></p>` : ''}${paras(p.job)}${callGraph(`<b>${esc(p.name)}</b>`, from.map(chip), arr(p.to).map(chip), UI.partFrom, UI.partTo)}${from.length ? '' : `<p class="cl"><b>${UI.partFrom}</b> ${UI.none2}</p>`}${arr(p.to).length ? '' : `<p class="cl"><b>${UI.partTo}</b> ${UI.none2}</p>`}${p.fails ? `<div class="note"><b>${UI.partFails}</b> ${md(arr(p.fails).join(' '))}</div>` : ''}</div>`, arr(p.to)];
     });
     return `<div class="pick fmap" data-k="${put(data)}"><div class="tree txt"></div><div class="panel info" aria-live="polite"></div></div>`;
   },
@@ -129,10 +129,10 @@ const B = {
   schema: b => {
     const card = t => `<div class="tb" data-t="${esc(t.name)}"><div class="tn">${esc(t.name)}${t.note ? `<span dir="auto">${md(t.note)}</span>` : ''}</div>${arr(t.cols).map(c => {
       const k = String(c[2] || ''), rest = k.replace(/\b(PK|FK)\b/g, '').replace(/\s+/g, ' ').trim();
-      return `<div class="col"><code>${esc(c[0])}</code><span class="ty">${esc(c[1] || '')}</span>${/\bPK\b/.test(k) ? '<b class="pk">PK</b>' : ''}${/\bFK\b/.test(k) ? '<b class="fk">FK</b>' : ''}${rest ? `<span class="cn">${esc(rest)}</span>` : ''}${c[3] ? `<button type="button" class="ref" data-to="${esc(String(c[3]).split('.')[0])}">&rarr; ${esc(c[3])}</button>` : ''}</div>`;
+      return `<div class="col" data-c="${esc(c[0])}"><code>${esc(c[0])}</code><span class="ty">${esc(c[1] || '')}</span>${/\bPK\b/.test(k) ? '<b class="pk">PK</b>' : ''}${/\bFK\b/.test(k) ? '<b class="fk">FK</b>' : ''}${rest ? `<span class="cn">${esc(rest)}</span>` : ''}${c[3] ? `<button type="button" class="ref" data-to="${esc(String(c[3]).split('.')[0])}" data-col="${esc(String(c[3]).split('.')[1] || '')}">&rarr; ${esc(c[3])}</button>` : ''}</div>`;
     }).join('')}</div>`;
-    const rels = arr(b.rels);
-    return `<div class="schema">${b.file ? `<p><code>${esc(b.file)}</code></p>` : ''}<div class="tbs">${arr(b.tables).map(card).join('')}</div>${rels.length ? table([UI.relFrom, UI.relTo, UI.relKind, UI.relWhy], rels.map(r => ['~' + r.from + '~', '~' + r.to + '~', r.kind ? '~' + r.kind + '~' : '', r.text || ''])) : ''}</div>`;
+    const rels = arr(b.rels), linked = arr(b.tables).some(t => arr(t.cols).some(c => c[3]));
+    return `<div class="schema" data-k="${put(rels)}">${b.file ? `<p><code>${esc(b.file)}</code></p>` : ''}${linked ? `<div class="row relc"><button type="button" class="rp">${UI.relPlay}</button><p class="relcap" aria-live="polite"></p></div>` : ''}<div class="tbs">${linked ? '<svg class="rl" aria-hidden="true"><path class="rll"/><circle class="rld" r="5" style="display:none"/></svg>' : ''}${arr(b.tables).map(card).join('')}</div>${rels.length ? table([UI.relFrom, UI.relTo, UI.relKind, UI.relWhy], rels.map(r => ['~' + r.from + '~', '~' + r.to + '~', r.kind ? '~' + r.kind + '~' : '', r.text || ''])) : ''}</div>`;
   },
 
   exam: b => {
@@ -188,10 +188,13 @@ const ico = k => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICON[
 
 // The journey has two views of the same steps: the stations as stacked layers the request
 // goes down through and comes back up, and the stations in a row. The reader picks one.
+// Who hands over to whom, as a small picture: the ones before, this one, the ones after, with the arrows moving.
+const callGraph = (mid, before, after, lb, la) => !before.length && !after.length ? '' : `<div class="cg">${before.length ? `<div class="cgc"><small>${lb}</small>${before.join('')}</div><i class="lk act fw"><i></i></i>` : ''}<div class="cgm">${mid}</div>${after.length ? `<i class="lk act fw"><i></i></i><div class="cgc"><small>${la}</small>${after.join('')}</div>` : ''}</div>`;
+
 function wireJourney(root) {
   const { nodes: N, sc, predict, ask } = REG[root.dataset.k], names = Object.keys(sc), q = s => root.querySelector(s), n = N.length;
   const K = N.map(kindOf), arrow = DIR == 'rtl' ? '←' : '→';
-  let S = sc[names[0]], i = 0, T = null, si = 0, view = 'iso';
+  let S = sc[names[0]], i = 0, T = null, si = 0, view = 'iso', tall = 0;
   try { if (localStorage['ep:view'] == 'flat') view = 'flat'; } catch (e) {}
   // Layered view, in SVG units: each station is a plate, the first one on top.
   const W = 252, CX = 126, HW = 120, HH = 30, TH = 16, P = 72, TOP = 14, H = TOP * 2 + (n - 1) * P + 2 * HH + TH;
@@ -204,7 +207,7 @@ function wireJourney(root) {
   const stage = () => view == 'iso'
     ? `<div class="stage iso"><div class="lbs">${N.map((x, j) => node(x, j, 1)).join('')}</div><div class="stk"><svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${`<ellipse class="shd" cx="${CX}" cy="${H - TOP + 2}" rx="${HW * .8}" ry="9"/>` + N.map((x, j) => plate(n - 1 - j)).join('')}<line class="ax" x1="${CX}" x2="${CX}" y1="${cy(0)}" y2="${cy(n - 1)}"/><line class="hopl" x1="${CX}" x2="${CX}"/><polygon class="hoph"/></svg><div class="packet"></div></div></div>`
     : `<div class="stage flat"><div class="packet"></div>${N.map((x, j) => (j ? `<i class="lk" data-l="${j - 1}"><i></i></i>` : '') + node(x, j)).join('')}</div>`;
-  root.innerHTML = `${ask ? `<div class="askq">${ask}</div>` : ''}<div class="row jtop">${names.length > 1 ? `<span class="row scn">${names.map(x => `<button type="button">${esc(x)}</button>`).join('')}</span>` : ''}<span class="row vw" role="group" aria-label="${UI.viewAs}"><button type="button" data-v="iso">${ico('box')}${UI.viewIso}</button><button type="button" data-v="flat">${ico('api')}${UI.viewFlat}</button></span></div><div class="jb"><div class="jv"></div><div class="jt"><div class="row ctl"><button type="button" class="main nx">${UI.next}</button><button type="button" class="pv">${UI.prev}</button><button type="button" class="pl">${UI.auto}</button><label class="gs"><input type="checkbox"${predict ? ' checked' : ''}> ${UI.guess}</label><span class="dots" aria-hidden="true"></span><span class="ct"></span></div><p class="gq" aria-live="polite"></p><div class="say" aria-live="polite"></div></div></div>`;
+  root.innerHTML = `${ask ? `<div class="askq">${ask}</div>` : ''}<div class="row jtop">${names.length > 1 ? `<span class="row scn">${names.map(x => `<button type="button">${esc(x)}</button>`).join('')}</span>` : ''}<span class="row vw" role="group" aria-label="${UI.viewAs}"><button type="button" data-v="iso">${ico('box')}${UI.viewIso}</button><button type="button" data-v="flat">${ico('api')}${UI.viewFlat}</button></span></div><div class="jb"><div class="jl"><div class="jv"></div><p class="gq" aria-live="polite"></p><div class="row ctl"><button type="button" class="pv">${UI.prev}</button><button type="button" class="main nx">${UI.next}</button><span class="ct"></span><span class="dots" aria-hidden="true"></span></div><div class="row ctl2"><button type="button" class="pl">${UI.auto}</button><label class="gs"><input type="checkbox"${predict ? ' checked' : ''}> ${UI.guess}</label></div></div><div class="jt"><div class="say" aria-live="polite"></div></div></div>`;
   const box = q('.gs input'), guessing = () => box.checked && i < S.length - 1;
   // Flat view only: put the packet above a station, measured on the page.
   const place = (at, inst) => {
@@ -219,27 +222,38 @@ function wireJourney(root) {
     for (let m = 1; m < i; m++) for (let l = Math.min(S[m - 1].at, S[m].at); l < Math.max(S[m - 1].at, S[m].at); l++) done.add(l);
     k.textContent = s.p || '';
     k.classList.toggle('err', s.bad);
+    root.classList.toggle('mv', !!moved && (dir == 'fw' || dir == 'bk'));
     if (view == 'iso') {
+      const hgt = q('.stk').offsetHeight, hl = q('.hopl'), hh = q('.hoph'), go = dir == 'fw' || dir == 'bk', cls = go ? ' ' + dir + (s.bad ? ' bad' : '') : ' no';
       if (!moved) k.style.transition = 'none';
-      k.style.top = pct(s.at);
+      k.style.transform = `translate(-50%,${(cy(s.at) / H * hgt).toFixed(1)}px) translateY(-50%)`;
       if (!moved) { k.offsetWidth; k.style.transition = ''; }
-      const hl = q('.hopl'), hh = q('.hoph'), go = dir == 'fw' || dir == 'bk';
-      hl.setAttribute('class', 'hopl ' + (go ? dir + (s.bad ? ' bad' : '') : 'no')); hh.setAttribute('class', 'hoph ' + (go ? dir + (s.bad ? ' bad' : '') : 'no'));
+      hl.setAttribute('class', 'hopl' + cls); hh.setAttribute('class', 'hoph' + cls);
       if (go) {
-        const a = cy(f), b = cy(s.at), m = (a + b) / 2, d = b > a ? 1 : -1;
-        hl.setAttribute('y1', a); hl.setAttribute('y2', b);
-        hh.setAttribute('points', pts([[CX - 8, m - 6 * d], [CX + 8, m - 6 * d], [CX, m + 7 * d]]));
+        // the line runs from the station the packet left to just before the one it reaches, and grows as the packet travels
+        const a = cy(f), b = cy(s.at), d = b > a ? 1 : -1, tip = b - d * 19, base = tip - d * 11, len = Math.abs(base - a);
+        hl.setAttribute('y1', a); hl.setAttribute('y2', base);
+        hh.setAttribute('points', pts([[CX - 8, base], [CX + 8, base], [CX, tip]]));
+        hl.style.transition = 'none'; hl.style.strokeDasharray = len; hl.style.strokeDashoffset = moved ? len : 0;
+        if (moved) { hl.getBoundingClientRect(); hl.style.transition = ''; hl.style.strokeDashoffset = 0; hh.setAttribute('class', 'hoph' + cls + ' late'); }
       }
       all('.pl8', root).forEach(g => { const x = +g.dataset.n; g.setAttribute('class', 'pl8' + (x == s.at ? (s.bad ? ' off' : ' on') : seen.has(x) ? ' seen' : '')); });
     } else {
       if (moved && f != null) place(f, true);
       place(s.at, !moved);
-      all('.lk', root).forEach(l => { const x = +l.dataset.l, act = (dir == 'fw' && x >= f && x < s.at) || (dir == 'bk' && x >= s.at && x < f); l.className = 'lk' + (act ? ' act ' + dir + (s.bad ? ' bad' : '') : done.has(x) ? ' done' : ''); });
+      all('.lk', root).forEach(l => {
+        const x = +l.dataset.l, act = (dir == 'fw' && x >= f && x < s.at) || (dir == 'bk' && x >= s.at && x < f), st = l.firstChild;
+        l.className = 'lk' + (act ? ' act ' + dir + (s.bad ? ' bad' : '') : done.has(x) ? ' done' : '');
+        // the line grows from the station the packet left, while the packet travels
+        if (act && moved) { st.style.transition = 'none'; st.style.transform = innerWidth <= 700 ? 'scaleY(0)' : 'scaleX(0)'; st.offsetWidth; st.style.transition = ''; }
+        st.style.transform = '';
+      });
     }
     k.classList.add('show');
     all('.node', root).forEach(b => { const x = +b.dataset.n; b.className = 'node' + (x == s.at ? (s.bad ? ' off' : ' on') : seen.has(x) ? ' seen' : ''); });
     const hop = dir == 'in' ? `<b>${UI.hopIn}</b> <bdi>${esc(N[s.at][0])}</bdi>` : dir ? `<b>${dir == 'fw' ? UI.hopFw : UI.hopBk}</b> <bdi>${esc(N[f][0])}</bdi> ${arrow} <bdi>${esc(N[s.at][0])}</bdi>` : '';
-    q('.say').innerHTML = `${hop ? `<p class="hop ${dir}${s.bad ? ' bad' : ''}">${hop}</p>` : ''}<h3>${i + 1}. ${s.t}</h3><p>${s.d}</p>${s.e ? `<p class="fx"><b>${UI.effect}</b> ${s.e}</p>` : ''}${s.c ? codeBox(s.c) : ''}${s.s ? `<span class="shape">${s.s}</span><br>` : ''}${s.f ? `<code>${esc(s.f)}</code> ${lineNo(s.n)}` : ''}`;
+    q('.say').innerHTML = `${hop ? `<p class="hop ${dir}${s.bad ? ' bad' : ''}">${hop}</p>` : ''}<h3>${i + 1}. ${s.t}</h3><p>${s.d}</p>${s.c ? codeBox(s.c) : ''}${s.f || s.s ? `<p class="src">${s.f ? `<code>${esc(s.f)}</code> ${lineNo(s.n)} ` : ''}${s.s ? `<span class="shape">${s.s}</span>` : ''}</p>` : ''}${s.e ? `<p class="fx"><b>${UI.effect}</b> ${s.e}</p>` : ''}`;
+    const say = q('.say'); tall = Math.max(tall, say.offsetHeight); say.style.minHeight = tall + 'px';   // the box only grows, so the page does not jump at every step
     q('.ct').textContent = `${i + 1} ${UI.of} ${S.length}`;
     q('.dots').innerHTML = S.map((x, m) => `<i class="${m < i ? 'd' : m == i ? 'c' : ''}"></i>`).join('');
     q('.pv').disabled = !i; q('.nx').disabled = i == S.length - 1;
@@ -249,19 +263,22 @@ function wireJourney(root) {
   const show = v => {
     view = v; try { localStorage['ep:view'] = v; } catch (e) {}
     root.classList.toggle('v-iso', v == 'iso');
+    tall = 0; q('.say').style.minHeight = '';
     q('.jv').innerHTML = stage();
     all('.vw button', root).forEach(b => b.setAttribute('aria-pressed', b.dataset.v == v));
     draw();
   };
   const go = m => { i = m; draw(true); };
-  const stop = () => { clearInterval(T); T = null; q('.pl').textContent = UI.auto; };
+  const stop = () => { clearTimeout(T); T = null; q('.pl').textContent = UI.auto; };
   q('.nx').onclick = () => { stop(); go(i + 1); };
   q('.pv').onclick = () => { stop(); i--; draw(); };
+  // Play: the first move comes at once, then one step every few seconds, to watch the whole trip. Reading is done with Next.
   q('.pl').onclick = () => {
     if (T) return stop();
-    if (i == S.length - 1) i = 0;
-    draw(); q('.pl').textContent = UI.stop;
-    T = setInterval(() => { if (!root.isConnected) return stop(); if (i < S.length - 1) go(i + 1); if (i == S.length - 1) stop(); }, 12000);
+    if (i == S.length - 1) { i = 0; draw(); }
+    q('.pl').textContent = UI.stop;
+    const tick = () => { if (!root.isConnected) return stop(); go(i + 1); if (i >= S.length - 1) stop(); else T = setTimeout(tick, 3200); };
+    T = setTimeout(tick, 600);
   };
   // Guess mode: click the station you think receives the request next.
   q('.jv').onclick = e => {
@@ -275,9 +292,12 @@ function wireJourney(root) {
   all('.vw button', root).forEach(b => b.onclick = () => show(b.dataset.v));
   all('.scn button', root).forEach((b, m, l) => b.onclick = () => { stop(); press(l, m); S = sc[names[m]]; si = m; i = 0; draw(); });
   press(all('.scn button', root), 0);
-  addEventListener('resize', () => root.isConnected && view == 'flat' && place(S[i].at, true));
+  // Only a change of width moves things. A phone fires resize whenever its address bar hides, and that must not cut a move short.
+  let wide = innerWidth;
+  addEventListener('resize', () => { if (!root.isConnected || innerWidth == wide) return; wide = innerWidth; tall = 0; q('.say').style.minHeight = ''; draw(); });
+  document.addEventListener('ep:show', () => { if (root.isConnected && root.offsetParent) { tall = 0; q('.say').style.minHeight = ''; draw(); } });
   show(view);
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => root.isConnected && view == 'flat' && place(S[i].at, true));
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => root.isConnected && draw());
 }
 
 function wirePick(root) {
@@ -332,25 +352,100 @@ function wireTry(root) {
 }
 
 function wireFuncs(root) {
-  const L = REG[root.dataset.k], tree = root.firstElementChild, out = root.lastElementChild; let used = 0;
-  const open = n => {
-    press(all('button', tree), n); out.innerHTML = L[n][1];
-    all('.chip[data-f]', out).forEach(c => c.onclick = () => open(L.findIndex(x => x[0] == c.dataset.f)));
-    if (used && innerWidth <= 700) out.scrollIntoView({ block: 'center' }); used = 1;
+  const L = REG[root.dataset.k], tree = root.firstElementChild, out = root.lastElementChild, B = () => all('button', tree);
+  let used = 0, T = null, C = null, pos = 0, tall = 0;
+  const idx = name => L.findIndex(x => x[0] == name);
+  // The chain from one item down: the longest path through the items on this map, which is the one that reaches the data.
+  const chain = n => {
+    let left = 3000;
+    const deep = (m, seen) => { let best = [m]; if (seen.length < 11) arr(L[m][2]).map(idx).forEach(x => { if (x >= 0 && x != m && !seen.includes(x) && left-- > 0) { const p = [m].concat(deep(x, seen.concat(m))); if (p.length > best.length) best = p; } }); return best; };
+    return deep(n, []);
   };
-  L.forEach((x, n) => { const b = mk('button', esc(x[0])); b.type = 'button'; b.onclick = () => open(n); tree.append(b); });
+  const stop = () => { clearTimeout(T); T = null; };
+  const clear = () => { stop(); C = null; tall = 0; out.style.minHeight = ''; B().forEach(b => b.removeAttribute('data-step')); };
+  const open = (n, quiet) => {
+    press(B(), n);
+    const c = C || chain(n);
+    out.innerHTML = L[n][1] + (c.length > 1 ? `<div class="row chr"><button type="button" class="chn">${T ? UI.stop : UI.chain}</button><span class="trail${tree.classList.contains('txt') ? ' txt' : ''}">${c.map((m, k) => `<span class="ti">${k ? '<i></i>' : ''}<span class="${C && k == pos ? 'on' : ''}">${esc(L[m][0])}</span></span>`).join('')}</span></div>` : '');
+    all('.chip[data-f]', out).forEach(ch => ch.onclick = () => { clear(); open(idx(ch.dataset.f)); });
+    const p = out.querySelector('.chn');
+    if (p) p.onclick = () => {
+      if (T) { stop(); return open(n, true); }
+      C = chain(C ? C[0] : n); pos = 0;
+      B().forEach((b, m) => C.includes(m) ? b.dataset.step = C.indexOf(m) + 1 : b.removeAttribute('data-step'));
+      const tick = () => { if (!root.isConnected) return stop(); pos++; if (pos >= C.length - 1) stop(); else T = setTimeout(tick, 2400); open(C[pos], true); };
+      T = setTimeout(tick, 900); open(C[0], true);
+    };
+    if (C) { tall = Math.max(tall, out.offsetHeight); out.style.minHeight = tall + 'px'; }
+    if (used && !quiet && innerWidth <= 700) out.scrollIntoView({ block: 'center' }); used = 1;
+  };
+  L.forEach((x, n) => { const b = mk('button', esc(x[0])); b.type = 'button'; b.onclick = () => { clear(); open(n); }; tree.append(b); });
   if (L.length) open(0);
 }
-
-function wireSchema(root) {
-  all('.ref', root).forEach(b => b.onclick = () => {
-    const t = all('.tb', root).find(x => x.dataset.t == b.dataset.to);
-    if (!t) return;
-    t.classList.add('hit'); t.scrollIntoView({ block: 'nearest' });
-    setTimeout(() => t.classList.remove('hit'), 1800);
-  });
+// Sequence diagram: everything is shown at first; Next and Play show it one message at a time.
+function wireSeq(root) {
+  const M = all('.m', root), A = all('.actor', root), q = s => root.querySelector(s), tw = q('.tw');
+  if (!q('.ctl')) return;
+  let i = -1, T = null;
+  const draw = () => {
+    M.forEach((m, n) => { m.classList.toggle('hid', i >= 0 && n > i); m.classList.toggle('now', n == i); });
+    A.forEach((a, n) => a.classList.toggle('on', i >= 0 && (n == +M[i].dataset.f || n == +M[i].dataset.t)));
+    q('.ct').textContent = i >= 0 ? `${i + 1} ${UI.of} ${M.length}` : '';
+    q('.pv').disabled = i <= 0; q('.nx').disabled = i == M.length - 1; q('.al').disabled = i < 0;
+    if (i >= 0 && tw.scrollWidth > tw.clientWidth) { const m = M[i].getBoundingClientRect(), w = tw.getBoundingClientRect(); tw.scrollLeft += m.left + m.width / 2 - (w.left + w.width / 2); }
+  };
+  const stop = () => { clearInterval(T); T = null; q('.pl').textContent = UI.auto; };
+  q('.nx').onclick = () => { stop(); i++; draw(); };
+  q('.pv').onclick = () => { stop(); i--; draw(); };
+  q('.al').onclick = () => { stop(); i = -1; draw(); };
+  q('.pl').onclick = () => {
+    if (T) return stop();
+    i = i < 0 || i == M.length - 1 ? 0 : i + 1; draw(); q('.pl').textContent = UI.stop;
+    T = setInterval(() => { if (!root.isConnected) return stop(); i++; draw(); if (i >= M.length - 1) stop(); }, 1700);
+  };
+  draw();
 }
-
+// Stored data: a foreign key draws a line to the column it points to, through the gaps between the cards.
+function wireSchema(root) {
+  const refs = all('.ref', root), box = root.querySelector('.tbs'), path = root.querySelector('.rll'), dot = root.querySelector('.rld'), cap = root.querySelector('.relcap'), play = root.querySelector('.rp'), R = arr(REG[root.dataset.k]);
+  if (!refs.length || !path) return;
+  let cur = -1, T = null;
+  const show = (n, anim) => {
+    cur = n; press(refs, n);
+    all('.hit', root).forEach(x => x.classList.remove('hit'));
+    const b = refs[n], src = b.closest('.col'), st = b.closest('.tb'), tt = all('.tb', root).find(x => x.dataset.t == b.dataset.to);
+    if (!tt) { path.setAttribute('d', ''); dot.style.display = 'none'; if (cap) cap.innerHTML = ''; return; }
+    const dst = all('.col', tt).find(c => c.dataset.c == b.dataset.col) || tt.querySelector('.tn');
+    const O = box.getBoundingClientRect(), s = src.getBoundingClientRect(), d = dst.getBoundingClientRect(), sc = st.getBoundingClientRect(), tc = tt.getBoundingClientRect(), G = 7;
+    const sy = s.top + s.height / 2 - O.top, dy = d.top + d.height / 2 - O.top;
+    let P;
+    if (Math.abs(sc.left - tc.left) < 4) { const x = sc.left - O.left; P = [[x, sy], [x - G, sy], [x - G, dy], [x, dy]]; }   // one above the other
+    else {
+      const left = tc.left < sc.left, sx = (left ? sc.left : sc.right) - O.left, gs = sx + (left ? -G : G), tx = (left ? tc.right : tc.left) - O.left, gt = tx + (left ? G : -G);
+      if (Math.abs(gs - gt) < 3) P = [[sx, sy], [gs, sy], [gs, dy], [tx, dy]];                                                // neighbours share one gap
+      else { const ly = Math.max(sc.top, tc.top) - O.top - G; P = [[sx, sy], [gs, sy], [gs, ly], [gt, ly], [gt, dy], [tx, dy]]; }
+    }
+    path.setAttribute('d', 'M' + P.map(p => p.map(v => Math.round(v * 10) / 10).join(' ')).join('L'));
+    const len = path.getTotalLength ? path.getTotalLength() : 0, end = P[P.length - 1];
+    path.style.transition = 'none'; path.style.strokeDasharray = len; path.style.strokeDashoffset = anim ? len : 0;
+    dot.style.display = ''; dot.setAttribute('cx', end[0]); dot.setAttribute('cy', end[1]); dot.setAttribute('class', 'rld' + (anim ? ' late' : ''));
+    if (anim) { path.getBoundingClientRect(); path.style.transition = ''; path.style.strokeDashoffset = 0; }
+    src.classList.add('hit'); dst.classList.add('hit'); tt.classList.add('hit');
+    const a = st.dataset.t + '.' + src.dataset.c, z = b.dataset.to + (b.dataset.col ? '.' + b.dataset.col : ''), rel = R.find(r => (r.to == a && r.from == z) || (r.from == a && r.to == z));
+    if (cap) cap.innerHTML = `<span dir="ltr"><code>${esc(a)}</code> &rarr; <code>${esc(z)}</code></span>${rel ? `${rel.kind ? ` <b dir="ltr">${esc(rel.kind)}</b>` : ''} ${md(rel.text || '')}` : ''}`;
+  };
+  const stop = () => { clearInterval(T); T = null; if (play) play.textContent = UI.relPlay; };
+  refs.forEach((b, n) => b.onclick = () => { stop(); show(n, true); });
+  if (play) play.onclick = () => {
+    if (T) return stop();
+    let n = 0; show(0, true); play.textContent = UI.stop;
+    if (refs.length < 2) return stop();
+    T = setInterval(() => { if (!root.isConnected) return stop(); show(++n, true); if (n >= refs.length - 1) stop(); }, 2600);
+  };
+  let wide = innerWidth;
+  addEventListener('resize', () => { if (!root.isConnected || innerWidth == wide) return; wide = innerWidth; if (cur >= 0) show(cur, false); });
+  document.addEventListener('ep:show', () => root.isConnected && root.offsetParent && cur >= 0 && show(cur, false));
+}
 function wireCmd(b) {
   b.onclick = async () => {
     const p = b.previousElementSibling;
@@ -437,7 +532,9 @@ function wireTerms() {
 }
 
 // ---------- progress: what the reader finished and the points they earned, kept in this browser ----------
-let ST = { done: {}, got: {}, pts: 0 }, SKEY = '', SECS = [];
+let ST = { done: {}, got: {}, pts: 0 }, SKEY = '', SECS = [], NAV = {};
+// The lesson shows one section at a time unless the reader asks for the whole page.
+const one = () => document.body.classList.contains('one');
 function loadState(D) {
   SKEY = 'ep:' + (D.course || '') + ':' + (D.n || D.title || '');
   ST = { done: {}, got: {}, pts: 0 };
@@ -457,10 +554,33 @@ function paint() {
     all('[data-s]').filter(e => e.dataset.s == id).forEach(e => { e.classList.toggle('ok', ok); e.querySelector('b').innerHTML = ok ? '&#10003;' : i + 1; });
     const s = $(id); if (!s) return;
     s.classList.toggle('ok', ok);
-    const b = s.querySelector('.done button'); if (b) b.textContent = ok ? UI.doneMark : UI.done;
+    const b = s.querySelector('.done .main'), nx = SECS[i + 1];
+    if (b) b.innerHTML = one() && nx ? `<b>${ok ? UI.next : UI.go}</b><small>${esc(NAV[nx])}</small>` : `<b>${ok ? UI.doneMark : UI.done}</b>`;
   });
   const f = document.querySelector('.finish');
   if (f) { f.hidden = !SECS.length || n < SECS.length; f.querySelector('p').textContent = UI.finishP.replace('{n}', ST.pts); }
+}
+// Go to the top at once: a new section should appear in place, not after a long smooth scroll.
+const jumpTop = () => { const h = document.documentElement, v = h.style.scrollBehavior; h.style.scrollBehavior = 'auto'; scrollTo(0, 0); h.style.scrollBehavior = v; };
+// Show one section (in the one-at-a-time view) and tell the drawings in it to measure themselves again.
+function goSec(id, top, quiet) {
+  const i = SECS.indexOf(id); if (i < 0) return;
+  ST.at = id; saveState();
+  all('main section').forEach(s => s.classList.toggle('show', s.id == id));
+  document.body.classList.toggle('first', i == 0); document.body.classList.toggle('last', i == SECS.length - 1);
+  all('.stn').forEach(a => a.classList.toggle('cur', a.dataset.s == id));
+  if (one() && !quiet) try { history.replaceState(null, '', '#' + encodeURIComponent(id)); } catch (e) {}
+  if (one()) { if (top !== false) jumpTop(); const st = document.querySelector('.stn.cur'), tr = st && st.parentNode; if (tr && tr.scrollWidth > tr.clientWidth) tr.scrollLeft += st.getBoundingClientRect().left - tr.getBoundingClientRect().left - tr.clientWidth / 2; }
+  else if (top !== false) $(id).scrollIntoView();
+  document.dispatchEvent(new Event('ep:show'));
+}
+function setFlow(v, first) {
+  document.body.classList.toggle('one', v == 'one');
+  try { localStorage['ep:flow'] = v; } catch (e) {}
+  const b = document.querySelector('.flow'), at = ST.at && SECS.includes(ST.at) ? ST.at : SECS[0];
+  if (b) { b.title = v == 'one' ? UI.flowAll : UI.flowOne; b.setAttribute('aria-label', b.title); }
+  paint(); goSec(at, false, first);
+  if (!first) { if (v == 'one') jumpTop(); else if ($(at)) $(at).scrollIntoView(); }
 }
 function celebrate() {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -525,30 +645,42 @@ function renderLesson(D) {
   document.title = title;
   SECS = secs.map(s => s.id); ST.total = SECS.length;
   const strip = t => String(t || '').replace(/^\s*\d+\s*[.)\-:]\s*/, '');
+  NAV = {}; secs.forEach(s => NAV[s.id] = strip(s.nav));
   const link = x => x ? `<a href="${esc(x.href)}">${esc(x.label)}</a>` : '<span></span>';
-  document.body.innerHTML = `<div class="bar"><div class="wrap">${D.home ? `<a class="home" href="${esc(D.home)}">${UI.home}</a>` : ''}<div class="track">${secs.map((s, i) => `<a class="stn" href="#${esc(s.id)}" data-s="${esc(s.id)}" title="${esc(strip(s.nav))}"><b>${i + 1}</b></a>`).join('')}</div><span class="xp" title="${UI.points}">&#9733; <b>${ST.pts}</b></span><button type="button" class="mode" aria-label="${UI.mode}" title="${UI.mode}"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M20.3 14.6A8.5 8.5 0 0 1 9.4 3.7a8.5 8.5 0 1 0 10.9 10.9z"/></svg></button></div></div><header class="hero"><div class="wrap">${D.n ? `<span class="n" aria-hidden="true">${D.n}</span>` : ''}${D.home ? `<a class="crumb" href="${esc(D.home)}">${esc(D.course || UI.home)}</a>` : ''}${D.ref ? `<a class="crumb" href="${esc(D.ref)}">${UI.ref}</a>` : ''}<h1>${mdPlain(D.title || '')}</h1>${D.lead ? `<p>${mdPlain(D.lead)}</p>` : ''}<ol class="route">${secs.map((s, i) => `<li><a href="#${esc(s.id)}" data-s="${esc(s.id)}"><b>${i + 1}</b><span>${mdPlain(strip(s.nav))}</span></a></li>`).join('')}</ol></div></header><main class="wrap">${D.checked ? '' : `<div class="note">${UI.unchecked}</div>`}${secs.map((s, i) => `<section id="${esc(s.id)}"><div class="sh"><span class="num">${i + 1}</span><h2>${mdPlain(strip(s.title))}</h2></div>${s.html}<div class="done"><button type="button" class="main" data-d="${esc(s.id)}">${UI.done}</button></div></section>`).join('')}<div class="finish" hidden><h2>${UI.finishT}</h2><p></p>${D.next ? `<a href="${esc(D.next.href)}">${esc(D.next.label)}</a>` : ''}</div><div class="next">${link(D.prev)}${link(D.next)}</div>${D.checked ? `<p class="chk">${UI.checked}: ${D.checked.lines}</p>` : ''}</main>`;
+  document.body.innerHTML = `<div class="bar"><div class="wrap">${D.home ? `<a class="home" href="${esc(D.home)}">${UI.home}</a>` : ''}<div class="track">${secs.map((s, i) => `<a class="stn" href="#${esc(s.id)}" data-s="${esc(s.id)}" title="${esc(strip(s.nav))}"><b>${i + 1}</b></a>`).join('')}</div><span class="xp" title="${UI.points}">&#9733; <b>${ST.pts}</b></span><button type="button" class="mode flow"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M5 6h14M5 12h14M5 18h14"/></svg></button><button type="button" class="mode" aria-label="${UI.mode}" title="${UI.mode}"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M20.3 14.6A8.5 8.5 0 0 1 9.4 3.7a8.5 8.5 0 1 0 10.9 10.9z"/></svg></button></div></div><header class="hero"><div class="wrap">${D.n ? `<span class="n" aria-hidden="true">${D.n}</span>` : ''}${D.home ? `<a class="crumb" href="${esc(D.home)}">${esc(D.course || UI.home)}</a>` : ''}${D.ref ? `<a class="crumb" href="${esc(D.ref)}">${UI.ref}</a>` : ''}<h1>${mdPlain(D.title || '')}</h1>${D.lead ? `<p>${mdPlain(D.lead)}</p>` : ''}<ol class="route">${secs.map((s, i) => `<li><a href="#${esc(s.id)}" data-s="${esc(s.id)}"><b>${i + 1}</b><span>${mdPlain(strip(s.nav))}</span></a></li>`).join('')}</ol></div></header><main class="wrap">${D.checked ? '' : `<div class="note">${UI.unchecked}</div>`}${secs.map((s, i) => `<section id="${esc(s.id)}"><div class="sh"><span class="num">${i + 1}</span><h2>${mdPlain(strip(s.title))}</h2></div>${s.html}<div class="done">${i ? `<button type="button" class="bk" data-g="${esc(secs[i - 1].id)}">${UI.prev}</button>` : '<span></span>'}<button type="button" class="main" data-d="${esc(s.id)}"></button></div></section>`).join('')}<div class="finish" hidden><h2>${UI.finishT}</h2><p></p>${D.next ? `<a href="${esc(D.next.href)}">${esc(D.next.label)}</a>` : ''}</div><div class="next">${link(D.prev)}${link(D.next)}</div>${D.checked ? `<p class="chk">${UI.checked}: ${D.checked.lines}</p>` : ''}</main>`;
   all('.j').forEach(wireJourney); all('.pick:not(.fmap)').forEach(wirePick); all('.fmap').forEach(wireFuncs); all('.quiz').forEach(wireQuiz); all('.mt').forEach(wireMatch);
-  all('.trace').forEach(wireTrace); all('.schema').forEach(wireSchema); all('.try').forEach(wireTry); all('.cmd button').forEach(wireCmd); all('.exam').forEach(wireExam); all('.rehearse').forEach(wireRehearse);
+  all('.trace').forEach(wireTrace); all('.schema').forEach(wireSchema); all('.sqw').forEach(wireSeq); all('.try').forEach(wireTry); all('.cmd button').forEach(wireCmd); all('.exam').forEach(wireExam); all('.rehearse').forEach(wireRehearse);
   all('.fc').forEach(b => b.onclick = () => b.classList.toggle('flip'));
   wireTerms();
   // Finishing a section fills its station on the track; finishing the last one ends the lesson.
-  all('.done button').forEach(b => b.onclick = () => {
-    const id = b.dataset.d, was = SECS.every(x => ST.done[x]);
+  all('.done .main').forEach(b => b.onclick = () => {
+    const id = b.dataset.d, was = SECS.every(x => ST.done[x]), nx = SECS[SECS.indexOf(id) + 1];
     ST.done[id] = 1; saveState(); gain(10, 's:' + id); paint();
-    if (!was && SECS.every(x => ST.done[x])) { celebrate(); document.querySelector('.finish').scrollIntoView({ block: 'center' }); }
-    else { const nx = $(SECS[SECS.indexOf(id) + 1]); if (nx) nx.scrollIntoView(); }
+    const fin = !was && SECS.every(x => ST.done[x]);
+    if (fin) celebrate();
+    if (nx && (one() || !fin)) goSec(nx);
+    else if (fin || !nx) { const f = document.querySelector('.finish'); if (!f.hidden) f.scrollIntoView({ block: 'center' }); }
   });
-  document.querySelector('.mode').onclick = () => setMode(document.documentElement.dataset.mode == 'dark' ? 'light' : 'dark');
-  paint(); saveState();
+  all('.done .bk').forEach(b => b.onclick = () => goSec(b.dataset.g));
+  // On the track and in the list of sections, a click opens that section.
+  all('a[data-s]').forEach(a => a.onclick = e => { e.preventDefault(); goSec(a.dataset.s); });
+  document.querySelector('.mode:not(.flow)').onclick = () => setMode(document.documentElement.dataset.mode == 'dark' ? 'light' : 'dark');
+  document.querySelector('.flow').onclick = () => setFlow(one() ? 'all' : 'one');
+  saveState();
   if ('IntersectionObserver' in window) {
-    const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) all('.stn').forEach(a => a.classList.toggle('cur', a.dataset.s == e.target.id)); }), { rootMargin: '-45% 0px -50% 0px' });
+    const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting && !one()) all('.stn').forEach(a => a.classList.toggle('cur', a.dataset.s == e.target.id)); }), { rootMargin: '-45% 0px -50% 0px' });
     all('main section').forEach(x => io.observe(x));
   }
   if (D.script) {
     try { new Function('$', 'all', 'mk', 'esc', 'press', 'DATA', 'UI', D.script)($, all, mk, esc, press, D, UI); }
     catch (e) { document.querySelector('main').prepend(mk('div', `${UI.scriptErr} ${esc(e.message)}`, 'note')); setTimeout(() => { throw e; }); }
   }
-  if (location.hash.length > 1) { const t = $(decodeURIComponent(location.hash.slice(1))); if (t) t.scrollIntoView(); }
+  // Open where the link points, else where the reader stopped last time, else the first section.
+  let flow = 'one', want = ''; try { flow = localStorage['ep:flow'] || flow; } catch (e) {}
+  if (location.hash.length > 1) { let t = null; try { t = $(decodeURIComponent(location.hash.slice(1))); } catch (e) {} t = t && t.closest('section'); if (t) want = t.id; }
+  if (want) ST.at = want;
+  setFlow(flow == 'all' ? 'all' : 'one', true);
+  if (want && !one()) $(want).scrollIntoView();
 }
 
 // One card per lesson, with how far the reader got in it.
@@ -609,6 +741,7 @@ function player() {
     const C = S.course || {};
     setup({ lang: C.lang, dir: C.dir, ui: C.ui, theme: C.theme });
     document.title = C.title || UI.playerTitle;
+    document.body.className = '';
     document.body.innerHTML = `<div class="bar"><div class="wrap"><div class="track"></div><button type="button" class="mode" aria-label="${UI.mode}" title="${UI.mode}"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M20.3 14.6A8.5 8.5 0 0 1 9.4 3.7a8.5 8.5 0 1 0 10.9 10.9z"/></svg></button></div></div><header class="hero"><div class="wrap"><h1>${esc(C.title || UI.playerTitle)}</h1><p>${esc(C.lead || UI.playerLead)}</p></div></header><main class="wrap lessons"><div class="panel"><label class="f"><b>${UI.choose}</b><br><input type="file" id="pf" accept=".json,application/json" multiple></label><p class="fb" aria-live="polite">${msg || ''}</p>${S.lessons.length ? `<button type="button" id="pc">${UI.clear}</button>` : ''}</div>${lessonCards(C.title, S.lessons.map((l, i) => ({ n: i + 1, i, name: l.data.title || l.name })))}</main>`;
     document.querySelector('.mode').onclick = () => setMode(document.documentElement.dataset.mode == 'dark' ? 'light' : 'dark');
     $('pf').onchange = e => load([...e.target.files]);

@@ -104,7 +104,9 @@ Write, build and test lesson 1 first. In `course.json`, set `theme.brand` to the
 What makes a lesson good:
 
 - **From the outside in.** Start every topic with the whole picture: the folders, the screens, the path of the action, the names of the files and functions involved. Go line by line only where understanding needs it: the lines that make a hop between parts, a call to an API or a service, a read or write of data, a rule the examiners will ask about. Summarise the rest of a file by what it does. A lesson that walks through every line is long, dull and hides what matters.
-- **Core idea first**, in two lines, then the details.
+- **One section, one screen, one idea.** The page shows one section at a time, with Next at the bottom, so a section is a screen the student finishes, not a chapter. Keep it to about two screens of reading: the idea, the code that shows it, one thing to do. When a section grows past that, split it. A long wall of explanation is where students stop reading.
+- **Core idea first**, in two lines, then the details. Open the section with the question it answers, the way an examiner would ask it.
+- **Vary what the student does.** Never put two long explanations or two code walk-throughs back to back: put a drawing, a question or a small exercise between them.
 - **Every term they do not know, from zero**: what it is, why it exists, then where it is in their code. Mark every technical term `[[term]]` so its definition is one click away, including the ones you skip explaining.
 - **Real code in small pieces** from a named file, each piece with what it does and why it is there. The build confirms every line exists and adds its line number.
 - **A function map in every lesson that introduces code**: a `funcs` block with each function's place, job, what it calls and what calls it, so the student can follow the calls from the screen to the data and back. Lesson 1 has the same for the big parts, in a `parts` block.

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // node test.js <folder with built html> [screenshots folder] [name filter]
-// Opens every lesson in headless Chrome or Edge, at a wide and a phone size, uses every control, and reports
+// Opens every lesson in headless Chrome or Edge, at a wide and a phone size, uses every control in the whole-page view,
+// walks the one-section view from first to last, and reports
 // JavaScript errors, sideways overflow, "undefined"/"NaN" text and wrong quiz grading. Needs Node 22 or newer.
 'use strict';
 const { spawn } = require('child_process'), fs = require('fs'), os = require('os'), path = require('path'), { pathToFileURL } = require('url');
@@ -46,6 +47,20 @@ const probe = `(() => {
   V('.try textarea').forEach(x => { x.value += ' '; x.dispatchEvent(new Event('input', { bubbles: true })); });
   V('select').forEach(x => [...x.options].forEach(o => { x.value = o.value; ['input', 'change'].forEach(t => x.dispatchEvent(new Event(t, { bubbles: true }))); }));
   chk('after using every control');
+  const flow = document.querySelector('.flow');
+  if (flow) {
+    flow.click();
+    const S = V('main section'), first = document.querySelector('.stn');
+    if (first) first.click();
+    S.forEach((x, n) => {
+      const on = V('main section.show');
+      if (on.length != 1 || on[0] != x) P.push('one-section view: section ' + (n + 1) + ' is not the one shown');
+      if (!x.offsetParent) P.push('one-section view: section ' + (n + 1) + ' is hidden');
+      chk('section ' + (n + 1) + ' alone');
+      const b = x.querySelector('.done .main'); if (b) b.click();
+    });
+    if (S.length > 1) { const b = S[S.length - 1].querySelector('.done .bk'); if (b) { b.click(); if (V('main section.show')[0] != S[S.length - 2]) P.push('one-section view: Back does not go to the section before'); } }
+  }
   return JSON.stringify({ P: [...new Set(P)], info: steps + ' journey steps, ' + T.length + ' explorer items, ' + Q.length + ' quiz questions, ' + terms.length + ' terms' + (document.querySelector('main > .note') ? ', NOT CHECKED against the project' : '') });
 })()`;
 
@@ -77,6 +92,8 @@ async function run(name, W, H) {
       const l = new Promise(r => loaded = r);
       await send('Page.navigate', { url: pathToFileURL(path.join(dir, f)).href });
       await Promise.race([l, wait(10000)]); await wait(300);
+      // A lesson opens one section at a time. Check and photograph the whole page; the one-section view is walked at the end.
+      await ev(`(() => { const f = document.querySelector('.flow'); if (f && document.body.classList.contains('one')) f.click(); })()`); await wait(200);
       if (shots) {
         const h = Math.min(await ev('document.documentElement.scrollHeight'), 16000);
         fs.writeFileSync(path.join(shots, `${name}-${(f.match(/\d+/) || ['index'])[0]}.png`), Buffer.from((await send('Page.captureScreenshot', { captureBeyondViewport: true, clip: { x: 0, y: 0, width: W, height: h, scale: .5 } })).data, 'base64'));
