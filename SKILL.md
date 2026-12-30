@@ -51,7 +51,11 @@ Reply and write the lessons in the student's own language and dialect. Keep tech
 
 ## 2. Read the whole project, documents included
 
-Read the real code: where it starts, every screen, the logic, how and where data is stored, config, tests, git status. Read the documents too. Follow at least two user actions from the screen to the data and back. Then write a project map to `<lessons>/_src/map.md` and use it for every lesson, so the lessons agree with each other:
+Read every file the student's team wrote, in full, before you plan: where it starts, every screen, the logic, how and where data is stored, config, tests, git status. Read the documents too. Follow at least two user actions from the screen to the data and back. Do not skim and do not plan from file names: a quick look misses what is unfinished and what is hard, and the plan and the lessons would be wrong in exactly those places. Leave out only what the team did not write: downloaded dependencies, build output, generated files.
+
+This takes a long time on a large project, and the student is waiting. Say at the start that you are reading all of it and that it takes a while, and before each part say in one line what you are reading now.
+
+Write the project map to `<lessons>/_src/map.md` as you read, one part at a time, so that what you read first is still there when you plan. Use it for every lesson, so the lessons agree with each other:
 
 1. **What it is and how it is built**: the kind of project, the technologies, and its architecture as the code really is: the parts or layers, the job of each, and which folders and files belong to each. Compare with what the design document says and note every difference.
 2. **Functions and who calls whom**: for every function the student's own code defines on the paths you will teach: its file and line, its job in one sentence, the functions it calls and the functions that call it. Find callers by searching for the name across the project, not by guessing. A function nothing calls is probably unused: say so. In a large project, cover the functions of the main features and list the files you left out.
@@ -89,7 +93,7 @@ Propose the lessons with dates and wait for approval. The default shape is seven
 | 6 | The project's own hard parts | the AI feature, permissions, state, whatever this project has |
 | 7 | Presentation and mock defense | timed rehearsal, then questions from all lessons |
 
-This is a shape to adapt, not a list to fill. Rename, merge, drop or add lessons until they fit this project: an app that talks straight to a hosted service has no API of its own, so lesson 4 is about its SDK calls and its security rules; a program that keeps a JSON file has a short data lesson about the file's shape and how it is read and written; a tool with no screens has no screens lesson; a project with one hard feature gets a lesson for it. `reference/teaching.md` shows the same plan on different kinds of project.
+This is a shape to adapt, not a list to fill. Rename, merge, drop or add lessons until they fit this project: an app that talks straight to a hosted service has no API of its own, so lesson 4 is about its SDK calls and its security rules; a program that keeps a JSON file has a short data lesson about the file's shape and how it is read and written; a tool with no screens has no screens lesson; a project with one hard feature gets a lesson for it; a project made of several programs (a mobile app, a website and a server, say) is taught as one system: lesson 1 shows all of them and how they reach each other, and the later lessons follow an action through each. `reference/teaching.md` shows the same plan on different kinds of project.
 
 The plan is also flexible in time. Fit it to the date and the hours the student gave: a lesson can be thirty minutes or two hours, and a small project needs 3 or 4 lessons while a large one needs 8 to 10. Change the plan whenever the student falls behind, moves faster, or asks. If the deadline is close, keep lesson 1 short, do 2, 3 and 5 fully, fold 4 into 2, and finish with the mock defense; say what is left out.
 
