@@ -52,7 +52,7 @@
         "المشروع لا يحتوي نموذج ذكاء اصطناعي. يرسل سؤال المستخدم مع قائمة الكتب إلى خدمة خارجية عن طريق HTTP، ويعرض النص الذي ترجعه.",
         {
           "t": "journey",
-          "nodes": [["الواجهة", "books.js"], ["Controller", "bookController"], ["Service", "aiService"], ["خدمة خارجية", "AI"]],
+          "nodes": [["الواجهة", "books.js"], ["Controller", "bookController"], ["Service", "aiService"], ["خدمة خارجية", "AI", "ai"]],
           "scenarios": {
             "نجاح": [
               { "at": 0, "title": "المستخدم يكتب سؤالا ويضغط «اسأل»", "text": "الواجهة ترسل السؤال فقط.", "code": "const data = await request('POST', '/books/ask', { question });", "file": "client/js/books.js", "shape": "{ question }" },

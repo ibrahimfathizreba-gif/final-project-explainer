@@ -5,6 +5,7 @@
 'use strict';
 const fs = require('fs'), path = require('path');
 
+const KINDS = ['user', 'screen', 'mobile', 'api', 'route', 'guard', 'logic', 'code', 'data', 'file', 'ai', 'cloud', 'device', 'box'];
 const TYPES = ['p', 'h', 'ul', 'tbl', 'key', 'warn', 'cx', 'free', 'code', 'cmd', 'html', 'journey', 'seq', 'pick', 'match', 'trace', 'tryit', 'schema', 'funcs', 'parts', 'exam', 'rehearsal'];
 const RESERVED = ['design-qa', 'quiz', 'oral', 'end', 'terms'];
 const CODE_KEYS = ['code', 'html', 'css', 'script', 'cmd', 'file', 'cssFile', 'htmlFile'];
@@ -117,6 +118,7 @@ const CHECK = {
   journey(b, ctx) {
     const nodes = arr(b.nodes), names = b.scenarios && typeof b.scenarios === 'object' ? Object.keys(b.scenarios) : [];
     if (nodes.length < 2 || nodes.length > 5 || nodes.some(n => !Array.isArray(n))) flag(ctx, 'journey needs 2 to 5 "nodes", each ["name","detail"]');
+    nodes.forEach(n => { if (Array.isArray(n) && n[2] != null && !KINDS.includes(n[2])) flag(ctx, `journey station "${n[0]}": unknown picture "${n[2]}". Use one of: ${KINDS.join(', ')}, or leave it out`); });
     if (!names.length) return flag(ctx, 'journey needs "scenarios": {"name": [steps]}');
     for (const name of names) {
       const steps = b.scenarios[name];

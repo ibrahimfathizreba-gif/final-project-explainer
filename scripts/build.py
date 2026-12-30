@@ -9,6 +9,7 @@ for stream in (sys.stdout, sys.stderr):
     try: stream.reconfigure(encoding='utf-8', errors='replace')
     except Exception: pass
 
+KINDS = ['user', 'screen', 'mobile', 'api', 'route', 'guard', 'logic', 'code', 'data', 'file', 'ai', 'cloud', 'device', 'box']
 TYPES = ['p', 'h', 'ul', 'tbl', 'key', 'warn', 'cx', 'free', 'code', 'cmd', 'html', 'journey', 'seq', 'pick', 'match', 'trace', 'tryit', 'schema', 'funcs', 'parts', 'exam', 'rehearsal']
 RESERVED = ['design-qa', 'quiz', 'oral', 'end', 'terms']
 CODE_KEYS = ['code', 'html', 'css', 'script', 'cmd', 'file', 'cssFile', 'htmlFile']
@@ -201,6 +202,9 @@ def c_journey(b, ctx):
     sc = b.get('scenarios') if isinstance(b.get('scenarios'), dict) else {}
     if len(nodes) < 2 or len(nodes) > 5 or any(not isinstance(n, list) for n in nodes):
         flag(ctx, 'journey needs 2 to 5 "nodes", each ["name","detail"]')
+    for n in nodes:
+        if isinstance(n, list) and len(n) > 2 and n[2] is not None and n[2] not in KINDS:
+            flag(ctx, 'journey station "%s": unknown picture "%s". Use one of: %s, or leave it out' % (n[0], n[2], ', '.join(KINDS)))
     if not sc:
         return flag(ctx, 'journey needs "scenarios": {"name": [steps]}')
     for name, steps in sc.items():

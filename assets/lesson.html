@@ -115,21 +115,51 @@ button.term:hover{background:var(--soft)}
 .fc .a{font:700 17px/1.5 Alexandria,Tahoma,sans-serif}.fc .b{display:none;font-size:14.5px;line-height:1.75;text-align:start}
 .fc.flip{background:var(--mark-soft);border-color:var(--marker)}.fc.flip .a{display:none}.fc.flip .b{display:block}
 
-/* journey */
-.j{margin:18px 0}
-.stage{position:relative;display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));gap:clamp(12px,5%,60px);padding:54px 0 20px}
-.stage::before{content:"";position:absolute;top:104px;left:8%;right:8%;border-top:2px dashed var(--line)}
-button.node{position:relative;font:inherit;color:inherit;width:100%;min-height:0;text-align:center;border:2px solid var(--line);border-radius:14px;background:var(--card);padding:16px 8px;cursor:default;transition:border-color .3s,background .3s,color .3s}
-.node b{display:block;font-family:Alexandria,Tahoma,sans-serif;font-size:16px}.node span{font-size:13px;color:var(--muted)}
+/* journey: the same steps as stacked layers (.iso) or as a row of stations (.flat) */
+.j{margin:18px 0;--back:#B26A00;--pl:#B9C1E6;--pr:#D3D9F1}[data-mode=dark] .j{--back:var(--marker);--pl:#262E5E;--pr:#303971}
+.jtop{margin-top:10px}.vw{gap:0;margin-inline-start:auto;border:1.5px solid var(--line);border-radius:12px;padding:3px;background:var(--card)}
+.vw button{border:0;min-height:36px;padding:4px 12px;font-size:14px;display:inline-flex;align-items:center;gap:6px;background:none}
+.vw button[aria-pressed=true]{background:var(--btn);color:var(--btn-ink)}
+.ic{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.vw .ic{width:18px;height:18px}
+.stage{position:relative}
+button.node{position:relative;font:inherit;color:inherit;min-height:0;border:2px solid var(--line);border-radius:14px;background:var(--card);cursor:default;transition:border-color .3s,background .3s,color .3s}
+.node b{display:block;font-family:Alexandria,Tahoma,sans-serif;font-size:16px}.node span{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
 .j:not(.guess) button.node:hover{border-color:var(--line)}.j.guess button.node{cursor:pointer}
+button.node.seen,.j:not(.guess) button.node.seen:hover{border-color:var(--signal)}
 button.node.on,.j:not(.guess) button.node.on:hover{border-color:var(--marker-ink);background:var(--marker);color:var(--marker-ink)}.node.on span{color:var(--marker-ink)}
 button.node.off,.j:not(.guess) button.node.off:hover,button.node.miss{border-color:var(--bad);background:var(--badt)}
-.packet{position:absolute;top:0;left:0;z-index:2;background:var(--ink);color:var(--paper);border-radius:99px;padding:4px 14px;font:13px/1.7 Consolas,"Cascadia Mono",Menlo,monospace;direction:ltr;white-space:nowrap;opacity:0;transition:transform 1.1s cubic-bezier(.5,0,.2,1),opacity .3s,background .3s}
-.packet.show{opacity:1}.packet.err{background:var(--bad);color:#fff}
+.packet{position:absolute;top:0;left:0;z-index:2;background:var(--ink);color:var(--paper);border-radius:99px;padding:4px 14px;font:13px/1.7 Consolas,"Cascadia Mono",Menlo,monospace;direction:ltr;white-space:nowrap;opacity:0;box-shadow:0 0 0 4px var(--card);transition:transform 1.1s cubic-bezier(.5,0,.2,1),opacity .3s,background .3s}
+.packet:empty{padding:8px}.packet.show{opacity:1}.packet.err{background:var(--bad);color:#fff}
+.flat{display:flex;align-items:stretch;padding:50px 0 18px}
+.flat .node{flex:1 1 0;min-width:0;text-align:center;padding:12px 6px 14px}.flat .node .ic{display:block;width:26px;height:26px;margin:0 auto 6px}
+.lk{position:relative;flex:0 0 clamp(18px,4.5%,46px);align-self:center;height:16px;--s:1;--v:1}.lk.bk{--s:-1;--v:-1}[dir=rtl] .lk{--s:-1}[dir=rtl] .lk.bk{--s:1}
+.lk i{position:absolute;left:2px;right:2px;top:7px;border-top:2px dashed var(--line)}
+.lk.done i{border-top:2px solid var(--signal);opacity:.5}
+.lk.act{color:var(--signal)}.lk.act.bk{color:var(--back)}.lk.act.bad{color:var(--bad)}
+.lk.act i{top:6px;height:4px;border:0;border-radius:2px;background:repeating-linear-gradient(90deg,currentColor 0 7px,transparent 7px 14px);animation:lkx .55s linear infinite}
+.lk.act::after{content:"";position:absolute;top:50%;left:50%;width:10px;height:14px;margin:-7px 0 0 -5px;background:currentColor;-webkit-clip-path:polygon(0 0,100% 50%,0 100%);clip-path:polygon(0 0,100% 50%,0 100%);transform:scaleX(var(--s))}
+@keyframes lkx{to{background-position:calc(14px * var(--s)) 0}}@keyframes lky{to{background-position:0 calc(14px * var(--v))}}@keyframes hop{to{stroke-dashoffset:-14}}
+.iso{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,250px);max-width:500px;margin:14px auto 6px}
+.lbs{position:relative}.stk{position:relative}.stk svg{display:block;width:100%;height:auto;overflow:visible}
+.iso .node{position:absolute;inset-inline-end:14px;transform:translateY(-50%);max-width:calc(100% - 14px);display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:10px;align-items:center;text-align:start;padding:5px 12px;border-radius:12px}
+.iso .node .ic{grid-row:1/3}.iso .node b,.iso .node span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.iso .node b{font-size:15px;line-height:1.5}.iso .node span{font-size:12.5px;line-height:1.4}
+.iso .node::after{content:"";position:absolute;inset-inline-start:100%;top:50%;width:20px;border-top:2px solid var(--line);margin-inline-start:2px}
+.iso .node.on::after{border-color:var(--marker-ink)}.iso .node.seen::after{border-color:var(--signal)}.iso .node.off::after{border-color:var(--bad)}
+.j.guess .pl8{cursor:pointer}.pl8{transition:transform .35s}.pl8.on,.pl8.off{transform:translateY(-5px)}
+.pl8 .tp{fill:var(--card);stroke:var(--line);stroke-width:1.5;stroke-linejoin:round;transition:fill .3s}.pl8 .sl{fill:var(--pl)}.pl8 .sr{fill:var(--pr)}.shd{fill:var(--ink);opacity:.08}
+.pl8.seen .tp{fill:var(--soft);stroke:var(--signal)}
+.pl8.on .tp{fill:var(--marker);stroke:#232B5C}.pl8.on .sl{fill:#C79F1D}.pl8.on .sr{fill:#E3BB33}
+.pl8.off .tp{fill:var(--badt);stroke:var(--bad)}.pl8.off .sl{fill:var(--bad)}.pl8.off .sr{fill:var(--bad);opacity:.75}
+.ax{stroke:var(--muted);stroke-width:1.5;stroke-dasharray:2 6;opacity:.55}
+.hopl{stroke:var(--signal);stroke-width:4;stroke-linecap:round;stroke-dasharray:7 7;animation:hop .55s linear infinite}.hoph{fill:var(--signal)}
+.hopl.bk{stroke:var(--back)}.hoph.bk{fill:var(--back)}.hopl.bad{stroke:var(--bad)}.hoph.bad{fill:var(--bad)}.hopl.no,.hoph.no{display:none}
+.iso .packet{left:50%;transform:translate(-50%,-50%);max-width:84%;overflow:hidden;text-overflow:ellipsis;transition:top 1.1s cubic-bezier(.5,0,.2,1),opacity .3s,background .3s}
+.hop{display:table;margin:0 0 6px;padding:2px 12px;border-radius:99px;background:var(--soft);color:var(--signal);font-size:14.5px}.hop.bk{color:var(--back)}.hop.in{color:var(--muted)}.hop.bad{color:var(--bad)}.hop b{margin-inline-end:8px}.hop bdi{color:var(--ink);font-weight:700;margin-inline:3px}
 .gq{min-height:1.8em;margin:8px 0 0;max-width:none;color:var(--signal);font-family:Alexandria,Tahoma,sans-serif;font-size:15px}
 .say{min-height:132px;border-top:1.5px solid var(--line);margin-top:6px;padding-top:16px}.say p{margin:4px 0 10px}
 .shape{display:inline-block;background:var(--soft);border-radius:8px;padding:3px 12px;margin:0 0 8px;font-size:15px}
 .dots{display:flex;gap:5px;align-items:center}.dots i{width:9px;height:9px;border-radius:50%;background:var(--line)}.dots i.d{background:var(--ink)}.dots i.c{background:var(--marker);outline:2px solid var(--ink)}
+@media(min-width:900px){.v-iso .jb{display:grid;grid-template-columns:minmax(0,430px) minmax(0,1fr);gap:26px;align-items:start}.v-iso .iso{margin:14px 0 6px}.v-iso .jt{padding-top:14px}}
 
 /* sequence diagram */
 .tw.sq{padding:14px 10px}
@@ -194,8 +224,11 @@ a.lc:hover{border-color:var(--signal)}
  body{font-size:16.5px}.two,.pick{grid-template-columns:minmax(0,1fr)}.info{position:static}
  .bar .wrap{gap:8px;min-height:52px}.bar .home,.hero .n{display:none}.route{grid-template-columns:1fr 1fr;gap:6px}.route a{padding:6px 8px;gap:7px;font-size:14.5px;min-height:44px}.route b{width:24px;height:24px}.stn b{width:26px;height:26px}.hero{padding:30px 0 24px}.hero .n{font-size:130px;top:-20px}
  .sh .num{width:40px;height:40px;font-size:18px}.tw table{min-width:560px}th,td{padding:9px 10px;font-size:15px}
- .j .stage{grid-template-columns:minmax(0,1fr);gap:40px;padding:46px 0 14px}.j .stage::before{top:50px;bottom:30px;left:50%;right:auto;border-top:0;border-left:2px dashed var(--line)}
- .j button.node{padding:8px 10px}.j .node b,.j .node span{display:inline-block}.j .node span{margin-inline-start:8px}.say{min-height:190px}
+ .flat{flex-direction:column;padding:44px 0 12px}.flat .node{flex:none;padding:8px 10px}.flat .node .ic{display:inline-block;vertical-align:middle;width:22px;height:22px;margin:0;margin-inline-end:8px}.flat .node b,.flat .node span{display:inline-block;vertical-align:middle}.flat .node span{margin-inline-start:8px}
+ .lk{flex:0 0 30px;align-self:stretch;height:auto}.lk i{left:auto;right:auto;inset-inline-start:30px;top:2px;bottom:2px;margin:0 -1px;border-top:0;border-left:2px dashed var(--line)}.lk.done i{border-top:0;border-left:2px solid var(--signal)}
+ .lk.act i{top:2px;bottom:2px;height:auto;width:4px;margin:0 -2px;border:0;background:repeating-linear-gradient(180deg,currentColor 0 7px,transparent 7px 14px);animation-name:lky}.lk.act::after{left:auto;inset-inline-start:30px;margin:-7px -5px 0;transform:rotate(calc(90deg * var(--v)))}
+ .iso{grid-template-columns:minmax(0,1fr) minmax(0,180px);margin:10px auto 2px}.iso .node{inset-inline-end:10px;max-width:calc(100% - 10px);display:block;padding:2px 8px}.iso .node .ic{display:none}.iso .node b{font-size:13.5px;line-height:1.4}.iso .node span{display:block;font-size:11px;line-height:1.35}.iso .node::after{width:12px}
+ .vw button{padding:4px 9px;font-size:13.5px}.packet{font-size:12px}.say{min-height:190px}
  .lc{grid-template-columns:auto minmax(0,1fr)}.lc .stt{grid-row:auto;grid-column:2}}
 @media(prefers-reduced-motion:reduce){*{transition-duration:.01s!important;animation:none!important}html{scroll-behavior:auto}}
 @media print{.bar,.done,.cf,.toast{display:none}}
@@ -216,7 +249,7 @@ a.lc:hover{border-color:var(--signal)}
    Edit this file, then run: node dev/make-template.js */
 (function () {
 'use strict';
-const LABELS = {"ar":{"lesson":"الدرس","next":"التالي","prev":"السابق","auto":"تشغيل تلقائي","stop":"وقف","of":"من","pick":"اختر، واقرأ السبب بعد كل اختيار.","again":"ابدأ من جديد","nextq":"السؤال التالي","yes":"صح.","no":"لا.","copy":"نسخ","copied":"تم النسخ","quiz":"أسئلة مواقف","quizLead":"كل ما هنا مشروح فوق. لو لم تعرف، ارجع لقسمه ولا تحفظ الجواب.","oral":"جاوب بصوتك","oralLead":"واحد يسأل كأنه اللجنة والثاني يجاوب بكلامه، وبعدها افتح الجواب.","follow":"سؤال المتابعة:","fans":"جواب المتابعة:","end":"الخلاصة","topic":"الموضوع","allq":"كل الدروس","weak":"الأسئلة التي ضعفت فيها","show":"أظهر الجواب","skip":"تخطى","how":"كيف كان جوابك؟","grades":["لم أعرف","نص نص","بثقة"],"reset":"امسح النتائج","none":"لا توجد أسئلة هنا. اختر موضوعًا آخر.","cols":["الدرس","جاوبت","الثقة"],"back":"ارجع للدرس","total":"الوقت الكلي بالدقائق","slide":["الشريحة","الوقت","ماذا تقول","ماذا تعرض"],"start":"ابدأ","nexts":"الشريحة التالية","done":"فهمت هذا القسم","over":"تجاوزت الوقت في:","index":"ابدأ من هنا","day":"اليوم","line":"سطر","guess":"خمّن قبل كل خطوة","guessQ":"قبل ما تضغط التالي: أي محطة تستلم الآن؟ اضغط عليها.","guessNo":"لا. فكر: من ينادي من؟ جرب محطة ثانية، أو اضغط التالي.","terms":"المصطلحات","termsLead":"قل معنى المصطلح بصوتك أولا، ثم اضغط على البطاقة وتأكد.","unchecked":"تنبيه: هذا الدرس لم يُفحص مقابل ملفات المشروع. تأكد من كل سطر كود في ملفك قبل ما تعتمد عليه.","checked":"سطور الكود التي تم التأكد من وجودها في المشروع","solve":"الحل","solveAll":"أظهر كل الحل","task":"المطلوب:","result":"النتيجة","restore":"رجّع الأصل","hint":"تلميح","home":"كل الدروس","playerTitle":"مشغل الدروس","playerLead":"اختر ملفات الدروس (json) التي كتبها لك المساعد، ومعها course.json لو موجود.","choose":"اختر ملفات الدروس","playerBad":"ملف غير صالح:","clear":"امسح الدروس المحفوظة","scriptErr":"خطأ في كود المقلد في هذا الدرس:","badBlock":"مكون غير معروف:","relFrom":"من","relTo":"إلى","relKind":"نوع العلاقة","relWhy":"المعنى","calls":"تنادي:","calledBy":"يناديها:","noCalls":"لا تنادي دالة أخرى من المشروع.","doneMark":"تم","points":"نقاطك","mode":"الوضع الليلي","finishT":"كملت الدرس","finishP":"جمعت {n} نقطة. ارجع لأي قسم وقت ما تحب.","begin":"ابدأ","sections":"قسم","why":"لماذا صُمم هكذا؟","whyLead":"هذه أسئلة «لماذا» التي تسألها اللجنة. جاوب بصوتك أولا، ثم افتح الجواب وقارن.","whyReason":"السبب","whyHow":"كيف يعمل عندك","whyLimits":"حدود لازم تذكرها","whyLimitsQ":"وما حدود هذا التصميم؟","partFrom":"يستقبل من:","partTo":"يرسل إلى:","partFails":"ماذا قد يفشل هنا:","effect":"النتيجة:","ref":"مرجع المشروع","refLead":"كل الدوال والأجزاء والرحلات والأسئلة في مكان واحد. اكتب أي كلمة للبحث.","search":"ابحث عن دالة، ملف، أو سؤال","refFuncs":"الدوال","refParts":"الأجزاء","refFlows":"الرحلات","all":"الكل","noHits":"لا توجد نتائج. جرب كلمة أخرى.","none2":"لا شيء"},"en":{"lesson":"Lesson","next":"Next","prev":"Back","auto":"Play","stop":"Pause","of":"of","pick":"Pick an answer. Each one tells you why.","again":"Start over","nextq":"Next question","yes":"Correct.","no":"No.","copy":"Copy","copied":"Copied","quiz":"Situation questions","quizLead":"Everything here was explained above. If you miss one, go back to its section instead of memorising the answer.","oral":"Say it out loud","oralLead":"One person asks as the examiner, the other answers in their own words. Then open the answer.","follow":"Follow-up question:","fans":"Follow-up answer:","end":"Wrap-up","topic":"Topic","allq":"All lessons","weak":"Questions I was weak on","show":"Show the answer","skip":"Skip","how":"How was your answer?","grades":["Did not know","Partly","Confident"],"reset":"Clear results","none":"No questions here. Choose another topic.","cols":["Lesson","Answered","Confidence"],"back":"Go back to lesson","total":"Total time in minutes","slide":["Slide","Time","Say","Show"],"start":"Start","nexts":"Next slide","done":"I understand this section","over":"Over time on:","index":"Start here","day":"Day","line":"line","guess":"Guess before each step","guessQ":"Before you press Next: which station receives it now? Click it.","guessNo":"No. Think: who calls whom? Try another station, or press Next.","terms":"Terms","termsLead":"Say what the term means out loud first, then press the card to check.","unchecked":"Warning: this lesson was not checked against the project files. Confirm every code line in your own file before you rely on it.","checked":"Code lines confirmed to exist in the project","solve":"Answer","solveAll":"Show every answer","task":"Task:","result":"Result","restore":"Restore the original","hint":"Hint","home":"All lessons","playerTitle":"Lesson player","playerLead":"Choose the lesson files (json) your assistant wrote, plus course.json if there is one.","choose":"Choose lesson files","playerBad":"Not a valid file:","clear":"Clear saved lessons","scriptErr":"Error in this lesson's simulator code:","badBlock":"Unknown block:","relFrom":"From","relTo":"To","relKind":"Kind","relWhy":"Meaning","calls":"Calls:","calledBy":"Called by:","noCalls":"Calls no other project function.","doneMark":"Done","points":"Your points","mode":"Night mode","finishT":"Lesson complete","finishP":"You collected {n} points. Come back to any section whenever you like.","begin":"Start","sections":"sections","why":"Why is it built this way?","whyLead":"These are the \"why\" questions examiners ask. Answer out loud first, then open the answer and compare.","whyReason":"The reason","whyHow":"How it works in your code","whyLimits":"Limits to mention","whyLimitsQ":"And what are the limits of this design?","partFrom":"Receives from:","partTo":"Sends to:","partFails":"What can fail here:","effect":"Result:","ref":"Project reference","refLead":"Every function, part, journey and question in one place. Type any word to search.","search":"Search for a function, a file or a question","refFuncs":"Functions","refParts":"Parts","refFlows":"Journeys","all":"All","noHits":"Nothing found. Try another word.","none2":"none"}};
+const LABELS = {"ar":{"lesson":"الدرس","next":"التالي","prev":"السابق","auto":"تشغيل تلقائي","viewAs":"طريقة العرض","viewIso":"طبقات 3D","viewFlat":"مسار مسطح","hopFw":"ذهاب","hopBk":"رجوع","hopIn":"داخل","stop":"وقف","of":"من","pick":"اختر، واقرأ السبب بعد كل اختيار.","again":"ابدأ من جديد","nextq":"السؤال التالي","yes":"صح.","no":"لا.","copy":"نسخ","copied":"تم النسخ","quiz":"أسئلة مواقف","quizLead":"كل ما هنا مشروح فوق. لو لم تعرف، ارجع لقسمه ولا تحفظ الجواب.","oral":"جاوب بصوتك","oralLead":"واحد يسأل كأنه اللجنة والثاني يجاوب بكلامه، وبعدها افتح الجواب.","follow":"سؤال المتابعة:","fans":"جواب المتابعة:","end":"الخلاصة","topic":"الموضوع","allq":"كل الدروس","weak":"الأسئلة التي ضعفت فيها","show":"أظهر الجواب","skip":"تخطى","how":"كيف كان جوابك؟","grades":["لم أعرف","نص نص","بثقة"],"reset":"امسح النتائج","none":"لا توجد أسئلة هنا. اختر موضوعًا آخر.","cols":["الدرس","جاوبت","الثقة"],"back":"ارجع للدرس","total":"الوقت الكلي بالدقائق","slide":["الشريحة","الوقت","ماذا تقول","ماذا تعرض"],"start":"ابدأ","nexts":"الشريحة التالية","done":"فهمت هذا القسم","over":"تجاوزت الوقت في:","index":"ابدأ من هنا","day":"اليوم","line":"سطر","guess":"خمّن قبل كل خطوة","guessQ":"قبل ما تضغط التالي: أي محطة تستلم الآن؟ اضغط عليها.","guessNo":"لا. فكر: من ينادي من؟ جرب محطة ثانية، أو اضغط التالي.","terms":"المصطلحات","termsLead":"قل معنى المصطلح بصوتك أولا، ثم اضغط على البطاقة وتأكد.","unchecked":"تنبيه: هذا الدرس لم يُفحص مقابل ملفات المشروع. تأكد من كل سطر كود في ملفك قبل ما تعتمد عليه.","checked":"سطور الكود التي تم التأكد من وجودها في المشروع","solve":"الحل","solveAll":"أظهر كل الحل","task":"المطلوب:","result":"النتيجة","restore":"رجّع الأصل","hint":"تلميح","home":"كل الدروس","playerTitle":"مشغل الدروس","playerLead":"اختر ملفات الدروس (json) التي كتبها لك المساعد، ومعها course.json لو موجود.","choose":"اختر ملفات الدروس","playerBad":"ملف غير صالح:","clear":"امسح الدروس المحفوظة","scriptErr":"خطأ في كود المقلد في هذا الدرس:","badBlock":"مكون غير معروف:","relFrom":"من","relTo":"إلى","relKind":"نوع العلاقة","relWhy":"المعنى","calls":"تنادي:","calledBy":"يناديها:","noCalls":"لا تنادي دالة أخرى من المشروع.","doneMark":"تم","points":"نقاطك","mode":"الوضع الليلي","finishT":"كملت الدرس","finishP":"جمعت {n} نقطة. ارجع لأي قسم وقت ما تحب.","begin":"ابدأ","sections":"قسم","why":"لماذا صُمم هكذا؟","whyLead":"هذه أسئلة «لماذا» التي تسألها اللجنة. جاوب بصوتك أولا، ثم افتح الجواب وقارن.","whyReason":"السبب","whyHow":"كيف يعمل عندك","whyLimits":"حدود لازم تذكرها","whyLimitsQ":"وما حدود هذا التصميم؟","partFrom":"يستقبل من:","partTo":"يرسل إلى:","partFails":"ماذا قد يفشل هنا:","effect":"النتيجة:","ref":"مرجع المشروع","refLead":"كل الدوال والأجزاء والرحلات والأسئلة في مكان واحد. اكتب أي كلمة للبحث.","search":"ابحث عن دالة، ملف، أو سؤال","refFuncs":"الدوال","refParts":"الأجزاء","refFlows":"الرحلات","all":"الكل","noHits":"لا توجد نتائج. جرب كلمة أخرى.","none2":"لا شيء"},"en":{"lesson":"Lesson","next":"Next","prev":"Back","auto":"Play","viewAs":"View","viewIso":"3D layers","viewFlat":"Flat path","hopFw":"Going","hopBk":"Coming back","hopIn":"Inside","stop":"Pause","of":"of","pick":"Pick an answer. Each one tells you why.","again":"Start over","nextq":"Next question","yes":"Correct.","no":"No.","copy":"Copy","copied":"Copied","quiz":"Situation questions","quizLead":"Everything here was explained above. If you miss one, go back to its section instead of memorising the answer.","oral":"Say it out loud","oralLead":"One person asks as the examiner, the other answers in their own words. Then open the answer.","follow":"Follow-up question:","fans":"Follow-up answer:","end":"Wrap-up","topic":"Topic","allq":"All lessons","weak":"Questions I was weak on","show":"Show the answer","skip":"Skip","how":"How was your answer?","grades":["Did not know","Partly","Confident"],"reset":"Clear results","none":"No questions here. Choose another topic.","cols":["Lesson","Answered","Confidence"],"back":"Go back to lesson","total":"Total time in minutes","slide":["Slide","Time","Say","Show"],"start":"Start","nexts":"Next slide","done":"I understand this section","over":"Over time on:","index":"Start here","day":"Day","line":"line","guess":"Guess before each step","guessQ":"Before you press Next: which station receives it now? Click it.","guessNo":"No. Think: who calls whom? Try another station, or press Next.","terms":"Terms","termsLead":"Say what the term means out loud first, then press the card to check.","unchecked":"Warning: this lesson was not checked against the project files. Confirm every code line in your own file before you rely on it.","checked":"Code lines confirmed to exist in the project","solve":"Answer","solveAll":"Show every answer","task":"Task:","result":"Result","restore":"Restore the original","hint":"Hint","home":"All lessons","playerTitle":"Lesson player","playerLead":"Choose the lesson files (json) your assistant wrote, plus course.json if there is one.","choose":"Choose lesson files","playerBad":"Not a valid file:","clear":"Clear saved lessons","scriptErr":"Error in this lesson's simulator code:","badBlock":"Unknown block:","relFrom":"From","relTo":"To","relKind":"Kind","relWhy":"Meaning","calls":"Calls:","calledBy":"Called by:","noCalls":"Calls no other project function.","doneMark":"Done","points":"Your points","mode":"Night mode","finishT":"Lesson complete","finishP":"You collected {n} points. Come back to any section whenever you like.","begin":"Start","sections":"sections","why":"Why is it built this way?","whyLead":"These are the \"why\" questions examiners ask. Answer out loud first, then open the answer and compare.","whyReason":"The reason","whyHow":"How it works in your code","whyLimits":"Limits to mention","whyLimitsQ":"And what are the limits of this design?","partFrom":"Receives from:","partTo":"Sends to:","partFails":"What can fail here:","effect":"Result:","ref":"Project reference","refLead":"Every function, part, journey and question in one place. Type any word to search.","search":"Search for a function, a file or a question","refFuncs":"Functions","refParts":"Parts","refFlows":"Journeys","all":"All","noHits":"Nothing found. Try another word.","none2":"none"}};
 
 // Helpers. The same five are passed to a lesson's own "script".
 const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -359,34 +392,114 @@ function blocks(list) {
 }
 
 // ---------- behaviour ----------
+// Station pictures for the journey. A node's optional third item names one ("kind");
+// without it the station's name and detail decide, and anything unknown gets the plain one.
+const ICON = {
+  user: '<circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-4 3.1-6.5 7-6.5s7 2.5 7 6.5"/>',
+  screen: '<rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="M3 9h18M6.4 6.8h.1M9 6.8h.1"/>',
+  mobile: '<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>',
+  api: '<path d="M4 8.5h13M13.5 5 17 8.5 13.5 12M20 15.5H7M10.5 12 7 15.5l3.5 3.5"/>',
+  route: '<path d="M12 21v-7M12 14 6 8V3.5M12 14l6-6V3.5M3.5 6 6 3.5 8.5 6M15.5 6 18 3.5 20.5 6"/>',
+  guard: '<path d="M12 3 5 5.8v5.4c0 4.3 2.8 7.6 7 9.3 4.2-1.7 7-5 7-9.3V5.8z"/><path d="m9 11.8 2.2 2.2 3.8-4.2"/>',
+  logic: '<circle cx="12" cy="12" r="3.2"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.2 2.2M16.2 16.2l2.2 2.2M18.4 5.6l-2.2 2.2M7.8 16.2l-2.2 2.2"/>',
+  code: '<path d="M9 4.5c-2 0-3 1-3 3v2c0 1.3-.7 2.5-2 2.5 1.3 0 2 1.2 2 2.5v2c0 2 1 3 3 3M15 4.5c2 0 3 1 3 3v2c0 1.3.7 2.5 2 2.5-1.3 0-2 1.2-2 2.5v2c0 2-1 3-3 3"/>',
+  data: '<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/>',
+  file: '<path d="M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5"/>',
+  ai: '<path d="m11 4 1.8 4.7 4.7 1.8-4.7 1.8L11 17l-1.8-4.7-4.7-1.8 4.7-1.8zM18.5 15l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/>',
+  cloud: '<path d="M7.5 18.5a4.5 4.5 0 0 1-.6-8.9 5.5 5.5 0 0 1 10.7-1 4.6 4.6 0 0 1-.6 9.9z"/>',
+  device: '<rect x="7" y="7" width="10" height="10" rx="1.5"/><path d="M10 3.5V7M14 3.5V7M10 17v3.5M14 17v3.5M3.5 10H7M3.5 14H7M17 10h3.5M17 14h3.5"/>',
+  box: '<path d="M12 3 3.5 7.5 12 12l8.5-4.5zM3.5 12 12 16.5 20.5 12M3.5 16.5 12 21l8.5-4.5"/>'
+};
+const GUESS = [
+  ['file', /\.(json|csv|txt|xml|ya?ml)\b|ملف/],
+  ['data', /model|\bdb\b|database|sql|table|collection|firestore|supabase|storage|repositor|قاعدة|جدول|بيانات|تخزين/],
+  ['guard', /middleware|guard|حماية|صلاحي/],
+  ['route', /rout|مسار/],
+  ['ai', /\bai\b|gpt|gemini|llm|ذكاء/],
+  ['code', /service|خدمة|usecase|use case/],
+  ['logic', /controller|logic|handler|منطق|متحكم/],
+  ['api', /\bapi\b|endpoint|http|server|خادم/],
+  ['mobile', /mobile|phone|\.dart|flutter|هاتف|جوال/],
+  ['screen', /screen|view|page|\bui\b|front|client|\.html|\.blade|\.[jt]sx|\.vue|واجهة|شاشة|صفحة/],
+  ['device', /\besp|arduino|sensor|حساس|جهاز/],
+  ['cloud', /cloud|سحاب/],
+  ['user', /user|مستخدم|زبون|عميل/]
+];
+const kindOf = n => {
+  if (ICON[n[2]]) return n[2];
+  const s = (n[0] + ' ' + (n[1] || '')).toLowerCase(), hit = GUESS.find(g => g[1].test(s));
+  return hit ? hit[0] : 'box';
+};
+const ico = k => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
+
+// The journey has two views of the same steps: the stations as stacked layers the request
+// goes down through and comes back up, and the stations in a row. The reader picks one.
 function wireJourney(root) {
-  const { nodes: N, sc, predict, ask } = REG[root.dataset.k], names = Object.keys(sc), q = s => root.querySelector(s);
-  let S = sc[names[0]], i = 0, T = null, si = 0;
-  root.innerHTML = `${ask ? `<div class="askq">${ask}</div>` : ''}${names.length > 1 ? `<div class="row scn">${names.map(n => `<button type="button">${esc(n)}</button>`).join('')}</div>` : ''}<div class="stage" style="--n:${N.length}"><div class="packet"></div>${N.map(n => `<button type="button" class="node"><b>${esc(n[0])}</b><span>${esc(n[1] || '')}</span></button>`).join('')}</div><div class="row ctl"><button type="button" class="main nx">${UI.next}</button><button type="button" class="pv">${UI.prev}</button><button type="button" class="pl">${UI.auto}</button><label class="gs"><input type="checkbox"${predict ? ' checked' : ''}> ${UI.guess}</label><span class="dots" aria-hidden="true"></span><span class="ct"></span></div><p class="gq" aria-live="polite"></p><div class="say" aria-live="polite"></div>`;
-  const st = q('.stage'), k = q('.packet'), ns = all('.node', root), box = q('.gs input');
-  const guessing = () => box.checked && i < S.length - 1;
+  const { nodes: N, sc, predict, ask } = REG[root.dataset.k], names = Object.keys(sc), q = s => root.querySelector(s), n = N.length;
+  const K = N.map(kindOf), arrow = DIR == 'rtl' ? '←' : '→';
+  let S = sc[names[0]], i = 0, T = null, si = 0, view = 'iso';
+  try { if (localStorage['ep:view'] == 'flat') view = 'flat'; } catch (e) {}
+  // Layered view, in SVG units: each station is a plate, the first one on top.
+  const W = 252, CX = 126, HW = 120, HH = 30, TH = 16, P = 72, TOP = 14, H = TOP * 2 + (n - 1) * P + 2 * HH + TH;
+  const cy = j => TOP + j * P + HH, pct = j => (cy(j) / H * 100).toFixed(2) + '%', pts = a => a.map(v => v.join(',')).join(' ');
+  const plate = j => {
+    const y = TOP + j * P;
+    return `<g class="pl8" data-n="${j}"><polygon class="sl" points="${pts([[CX - HW, y + HH], [CX, y + 2 * HH], [CX, y + 2 * HH + TH], [CX - HW, y + HH + TH]])}"/><polygon class="sr" points="${pts([[CX, y + 2 * HH], [CX + HW, y + HH], [CX + HW, y + HH + TH], [CX, y + 2 * HH + TH]])}"/><polygon class="tp" points="${pts([[CX, y], [CX + HW, y + HH], [CX, y + 2 * HH], [CX - HW, y + HH]])}"/></g>`;
+  };
+  const node = (x, j, at) => `<button type="button" class="node" data-n="${j}" title="${esc(x[0] + (x[1] ? ' (' + x[1] + ')' : ''))}"${at ? ` style="top:${pct(j)}"` : ''}>${ico(K[j])}<b>${esc(x[0])}</b><span>${esc(x[1] || '')}</span></button>`;
+  const stage = () => view == 'iso'
+    ? `<div class="stage iso"><div class="lbs">${N.map((x, j) => node(x, j, 1)).join('')}</div><div class="stk"><svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${`<ellipse class="shd" cx="${CX}" cy="${H - TOP + 2}" rx="${HW * .8}" ry="9"/>` + N.map((x, j) => plate(n - 1 - j)).join('')}<line class="ax" x1="${CX}" x2="${CX}" y1="${cy(0)}" y2="${cy(n - 1)}"/><line class="hopl" x1="${CX}" x2="${CX}"/><polygon class="hoph"/></svg><div class="packet"></div></div></div>`
+    : `<div class="stage flat"><div class="packet"></div>${N.map((x, j) => (j ? `<i class="lk" data-l="${j - 1}"><i></i></i>` : '') + node(x, j)).join('')}</div>`;
+  root.innerHTML = `${ask ? `<div class="askq">${ask}</div>` : ''}<div class="row jtop">${names.length > 1 ? `<span class="row scn">${names.map(x => `<button type="button">${esc(x)}</button>`).join('')}</span>` : ''}<span class="row vw" role="group" aria-label="${UI.viewAs}"><button type="button" data-v="iso">${ico('box')}${UI.viewIso}</button><button type="button" data-v="flat">${ico('api')}${UI.viewFlat}</button></span></div><div class="jb"><div class="jv"></div><div class="jt"><div class="row ctl"><button type="button" class="main nx">${UI.next}</button><button type="button" class="pv">${UI.prev}</button><button type="button" class="pl">${UI.auto}</button><label class="gs"><input type="checkbox"${predict ? ' checked' : ''}> ${UI.guess}</label><span class="dots" aria-hidden="true"></span><span class="ct"></span></div><p class="gq" aria-live="polite"></p><div class="say" aria-live="polite"></div></div></div>`;
+  const box = q('.gs input'), guessing = () => box.checked && i < S.length - 1;
+  // Flat view only: put the packet above a station, measured on the page.
   const place = (at, inst) => {
-    const s = st.getBoundingClientRect(), n = ns[at].getBoundingClientRect(), nar = innerWidth <= 700;
+    const st = q('.stage'), k = q('.packet'), s = st.getBoundingClientRect(), r = q(`.node[data-n="${at}"]`).getBoundingClientRect(), nar = innerWidth <= 700;
     if (inst) k.style.transition = 'none';
-    k.style.transform = `translate(${Math.max(0, Math.min(s.width - k.offsetWidth, n.left - s.left + n.width / 2 - k.offsetWidth / 2))}px,${n.top - s.top - (nar ? 38 : 44)}px)`;
+    k.style.transform = `translate(${Math.max(0, Math.min(s.width - k.offsetWidth, r.left - s.left + r.width / 2 - k.offsetWidth / 2))}px,${r.top - s.top - (nar ? 34 : 40)}px)`;
     if (inst) { k.offsetWidth; k.style.transition = ''; }
   };
-  const draw = from => {
-    const s = S[i];
-    if (s.p) k.textContent = s.p;
+  const draw = moved => {
+    const s = S[i], k = q('.packet'), f = i ? S[i - 1].at : null, dir = f == null ? '' : s.at > f ? 'fw' : s.at < f ? 'bk' : 'in';
+    const seen = new Set(S.slice(0, i).map(x => x.at)), done = new Set();
+    for (let m = 1; m < i; m++) for (let l = Math.min(S[m - 1].at, S[m].at); l < Math.max(S[m - 1].at, S[m].at); l++) done.add(l);
+    k.textContent = s.p || '';
     k.classList.toggle('err', s.bad);
-    if (s.p && from != null) place(from, true);
-    k.classList.toggle('show', !!s.p);
-    place(s.at, from == null);
-    ns.forEach((n, x) => { n.classList.toggle('on', x == s.at && !s.bad); n.classList.toggle('off', x == s.at && s.bad); n.classList.remove('miss'); });
-    q('.say').innerHTML = `<h3>${i + 1}. ${s.t}</h3><p>${s.d}</p>${s.e ? `<p class="fx"><b>${UI.effect}</b> ${s.e}</p>` : ''}${s.c ? codeBox(s.c) : ''}${s.s ? `<span class="shape">${s.s}</span><br>` : ''}${s.f ? `<code>${esc(s.f)}</code> ${lineNo(s.n)}` : ''}`;
+    if (view == 'iso') {
+      if (!moved) k.style.transition = 'none';
+      k.style.top = pct(s.at);
+      if (!moved) { k.offsetWidth; k.style.transition = ''; }
+      const hl = q('.hopl'), hh = q('.hoph'), go = dir == 'fw' || dir == 'bk';
+      hl.setAttribute('class', 'hopl ' + (go ? dir + (s.bad ? ' bad' : '') : 'no')); hh.setAttribute('class', 'hoph ' + (go ? dir + (s.bad ? ' bad' : '') : 'no'));
+      if (go) {
+        const a = cy(f), b = cy(s.at), m = (a + b) / 2, d = b > a ? 1 : -1;
+        hl.setAttribute('y1', a); hl.setAttribute('y2', b);
+        hh.setAttribute('points', pts([[CX - 8, m - 6 * d], [CX + 8, m - 6 * d], [CX, m + 7 * d]]));
+      }
+      all('.pl8', root).forEach(g => { const x = +g.dataset.n; g.setAttribute('class', 'pl8' + (x == s.at ? (s.bad ? ' off' : ' on') : seen.has(x) ? ' seen' : '')); });
+    } else {
+      if (moved && f != null) place(f, true);
+      place(s.at, !moved);
+      all('.lk', root).forEach(l => { const x = +l.dataset.l, act = (dir == 'fw' && x >= f && x < s.at) || (dir == 'bk' && x >= s.at && x < f); l.className = 'lk' + (act ? ' act ' + dir + (s.bad ? ' bad' : '') : done.has(x) ? ' done' : ''); });
+    }
+    k.classList.add('show');
+    all('.node', root).forEach(b => { const x = +b.dataset.n; b.className = 'node' + (x == s.at ? (s.bad ? ' off' : ' on') : seen.has(x) ? ' seen' : ''); });
+    const hop = dir == 'in' ? `<b>${UI.hopIn}</b> <bdi>${esc(N[s.at][0])}</bdi>` : dir ? `<b>${dir == 'fw' ? UI.hopFw : UI.hopBk}</b> <bdi>${esc(N[f][0])}</bdi> ${arrow} <bdi>${esc(N[s.at][0])}</bdi>` : '';
+    q('.say').innerHTML = `${hop ? `<p class="hop ${dir}${s.bad ? ' bad' : ''}">${hop}</p>` : ''}<h3>${i + 1}. ${s.t}</h3><p>${s.d}</p>${s.e ? `<p class="fx"><b>${UI.effect}</b> ${s.e}</p>` : ''}${s.c ? codeBox(s.c) : ''}${s.s ? `<span class="shape">${s.s}</span><br>` : ''}${s.f ? `<code>${esc(s.f)}</code> ${lineNo(s.n)}` : ''}`;
     q('.ct').textContent = `${i + 1} ${UI.of} ${S.length}`;
-    q('.dots').innerHTML = S.map((x, n) => `<i class="${n < i ? 'd' : n == i ? 'c' : ''}"></i>`).join('');
+    q('.dots').innerHTML = S.map((x, m) => `<i class="${m < i ? 'd' : m == i ? 'c' : ''}"></i>`).join('');
     q('.pv').disabled = !i; q('.nx').disabled = i == S.length - 1;
     root.classList.toggle('guess', guessing());
     q('.gq').textContent = guessing() ? UI.guessQ : '';
   };
-  const go = n => { const f = S[i].at; i = n; draw(f); };
+  const show = v => {
+    view = v; try { localStorage['ep:view'] = v; } catch (e) {}
+    root.classList.toggle('v-iso', v == 'iso');
+    q('.jv').innerHTML = stage();
+    all('.vw button', root).forEach(b => b.setAttribute('aria-pressed', b.dataset.v == v));
+    draw();
+  };
+  const go = m => { i = m; draw(true); };
   const stop = () => { clearInterval(T); T = null; q('.pl').textContent = UI.auto; };
   q('.nx').onclick = () => { stop(); go(i + 1); };
   q('.pv').onclick = () => { stop(); i--; draw(); };
@@ -397,18 +510,20 @@ function wireJourney(root) {
     T = setInterval(() => { if (!root.isConnected) return stop(); if (i < S.length - 1) go(i + 1); if (i == S.length - 1) stop(); }, 12000);
   };
   // Guess mode: click the station you think receives the request next.
-  ns.forEach((n, x) => n.onclick = () => {
-    if (!guessing()) return;
+  q('.jv').onclick = e => {
+    const hit = e.target.closest && e.target.closest('.node,.pl8'), b = hit && q(`.node[data-n="${hit.getAttribute('data-n')}"]`);
+    if (!b || !guessing()) return;
     stop();
-    if (x == S[i + 1].at) { gain(5, 'j' + root.dataset.k + ':' + si + ':' + i); go(i + 1); q('.gq').textContent = UI.yes + (guessing() ? ' ' + UI.guessQ : ''); }
-    else { n.classList.add('miss'); q('.gq').textContent = UI.guessNo; }
-  });
+    if (+b.dataset.n == S[i + 1].at) { gain(5, 'j' + root.dataset.k + ':' + si + ':' + i); go(i + 1); q('.gq').textContent = UI.yes + (guessing() ? ' ' + UI.guessQ : ''); }
+    else { b.classList.add('miss'); q('.gq').textContent = UI.guessNo; }
+  };
   box.onchange = () => draw();
-  all('.scn button', root).forEach((b, n, l) => b.onclick = () => { stop(); press(l, n); S = sc[names[n]]; si = n; i = 0; draw(); });
+  all('.vw button', root).forEach(b => b.onclick = () => show(b.dataset.v));
+  all('.scn button', root).forEach((b, m, l) => b.onclick = () => { stop(); press(l, m); S = sc[names[m]]; si = m; i = 0; draw(); });
   press(all('.scn button', root), 0);
-  addEventListener('resize', () => root.isConnected && place(S[i].at, true));
-  draw();
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => root.isConnected && place(S[i].at, true));
+  addEventListener('resize', () => root.isConnected && view == 'flat' && place(S[i].at, true));
+  show(view);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => root.isConnected && view == 'flat' && place(S[i].at, true));
 }
 
 function wirePick(root) {

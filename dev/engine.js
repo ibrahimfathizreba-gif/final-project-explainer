@@ -146,34 +146,114 @@ function blocks(list) {
 }
 
 // ---------- behaviour ----------
+// Station pictures for the journey. A node's optional third item names one ("kind");
+// without it the station's name and detail decide, and anything unknown gets the plain one.
+const ICON = {
+  user: '<circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-4 3.1-6.5 7-6.5s7 2.5 7 6.5"/>',
+  screen: '<rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="M3 9h18M6.4 6.8h.1M9 6.8h.1"/>',
+  mobile: '<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>',
+  api: '<path d="M4 8.5h13M13.5 5 17 8.5 13.5 12M20 15.5H7M10.5 12 7 15.5l3.5 3.5"/>',
+  route: '<path d="M12 21v-7M12 14 6 8V3.5M12 14l6-6V3.5M3.5 6 6 3.5 8.5 6M15.5 6 18 3.5 20.5 6"/>',
+  guard: '<path d="M12 3 5 5.8v5.4c0 4.3 2.8 7.6 7 9.3 4.2-1.7 7-5 7-9.3V5.8z"/><path d="m9 11.8 2.2 2.2 3.8-4.2"/>',
+  logic: '<circle cx="12" cy="12" r="3.2"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.2 2.2M16.2 16.2l2.2 2.2M18.4 5.6l-2.2 2.2M7.8 16.2l-2.2 2.2"/>',
+  code: '<path d="M9 4.5c-2 0-3 1-3 3v2c0 1.3-.7 2.5-2 2.5 1.3 0 2 1.2 2 2.5v2c0 2 1 3 3 3M15 4.5c2 0 3 1 3 3v2c0 1.3.7 2.5 2 2.5-1.3 0-2 1.2-2 2.5v2c0 2-1 3-3 3"/>',
+  data: '<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/>',
+  file: '<path d="M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5"/>',
+  ai: '<path d="m11 4 1.8 4.7 4.7 1.8-4.7 1.8L11 17l-1.8-4.7-4.7-1.8 4.7-1.8zM18.5 15l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/>',
+  cloud: '<path d="M7.5 18.5a4.5 4.5 0 0 1-.6-8.9 5.5 5.5 0 0 1 10.7-1 4.6 4.6 0 0 1-.6 9.9z"/>',
+  device: '<rect x="7" y="7" width="10" height="10" rx="1.5"/><path d="M10 3.5V7M14 3.5V7M10 17v3.5M14 17v3.5M3.5 10H7M3.5 14H7M17 10h3.5M17 14h3.5"/>',
+  box: '<path d="M12 3 3.5 7.5 12 12l8.5-4.5zM3.5 12 12 16.5 20.5 12M3.5 16.5 12 21l8.5-4.5"/>'
+};
+const GUESS = [
+  ['file', /\.(json|csv|txt|xml|ya?ml)\b|ملف/],
+  ['data', /model|\bdb\b|database|sql|table|collection|firestore|supabase|storage|repositor|قاعدة|جدول|بيانات|تخزين/],
+  ['guard', /middleware|guard|حماية|صلاحي/],
+  ['route', /rout|مسار/],
+  ['ai', /\bai\b|gpt|gemini|llm|ذكاء/],
+  ['code', /service|خدمة|usecase|use case/],
+  ['logic', /controller|logic|handler|منطق|متحكم/],
+  ['api', /\bapi\b|endpoint|http|server|خادم/],
+  ['mobile', /mobile|phone|\.dart|flutter|هاتف|جوال/],
+  ['screen', /screen|view|page|\bui\b|front|client|\.html|\.blade|\.[jt]sx|\.vue|واجهة|شاشة|صفحة/],
+  ['device', /\besp|arduino|sensor|حساس|جهاز/],
+  ['cloud', /cloud|سحاب/],
+  ['user', /user|مستخدم|زبون|عميل/]
+];
+const kindOf = n => {
+  if (ICON[n[2]]) return n[2];
+  const s = (n[0] + ' ' + (n[1] || '')).toLowerCase(), hit = GUESS.find(g => g[1].test(s));
+  return hit ? hit[0] : 'box';
+};
+const ico = k => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
+
+// The journey has two views of the same steps: the stations as stacked layers the request
+// goes down through and comes back up, and the stations in a row. The reader picks one.
 function wireJourney(root) {
-  const { nodes: N, sc, predict, ask } = REG[root.dataset.k], names = Object.keys(sc), q = s => root.querySelector(s);
-  let S = sc[names[0]], i = 0, T = null, si = 0;
-  root.innerHTML = `${ask ? `<div class="askq">${ask}</div>` : ''}${names.length > 1 ? `<div class="row scn">${names.map(n => `<button type="button">${esc(n)}</button>`).join('')}</div>` : ''}<div class="stage" style="--n:${N.length}"><div class="packet"></div>${N.map(n => `<button type="button" class="node"><b>${esc(n[0])}</b><span>${esc(n[1] || '')}</span></button>`).join('')}</div><div class="row ctl"><button type="button" class="main nx">${UI.next}</button><button type="button" class="pv">${UI.prev}</button><button type="button" class="pl">${UI.auto}</button><label class="gs"><input type="checkbox"${predict ? ' checked' : ''}> ${UI.guess}</label><span class="dots" aria-hidden="true"></span><span class="ct"></span></div><p class="gq" aria-live="polite"></p><div class="say" aria-live="polite"></div>`;
-  const st = q('.stage'), k = q('.packet'), ns = all('.node', root), box = q('.gs input');
-  const guessing = () => box.checked && i < S.length - 1;
+  const { nodes: N, sc, predict, ask } = REG[root.dataset.k], names = Object.keys(sc), q = s => root.querySelector(s), n = N.length;
+  const K = N.map(kindOf), arrow = DIR == 'rtl' ? '←' : '→';
+  let S = sc[names[0]], i = 0, T = null, si = 0, view = 'iso';
+  try { if (localStorage['ep:view'] == 'flat') view = 'flat'; } catch (e) {}
+  // Layered view, in SVG units: each station is a plate, the first one on top.
+  const W = 252, CX = 126, HW = 120, HH = 30, TH = 16, P = 72, TOP = 14, H = TOP * 2 + (n - 1) * P + 2 * HH + TH;
+  const cy = j => TOP + j * P + HH, pct = j => (cy(j) / H * 100).toFixed(2) + '%', pts = a => a.map(v => v.join(',')).join(' ');
+  const plate = j => {
+    const y = TOP + j * P;
+    return `<g class="pl8" data-n="${j}"><polygon class="sl" points="${pts([[CX - HW, y + HH], [CX, y + 2 * HH], [CX, y + 2 * HH + TH], [CX - HW, y + HH + TH]])}"/><polygon class="sr" points="${pts([[CX, y + 2 * HH], [CX + HW, y + HH], [CX + HW, y + HH + TH], [CX, y + 2 * HH + TH]])}"/><polygon class="tp" points="${pts([[CX, y], [CX + HW, y + HH], [CX, y + 2 * HH], [CX - HW, y + HH]])}"/></g>`;
+  };
+  const node = (x, j, at) => `<button type="button" class="node" data-n="${j}" title="${esc(x[0] + (x[1] ? ' (' + x[1] + ')' : ''))}"${at ? ` style="top:${pct(j)}"` : ''}>${ico(K[j])}<b>${esc(x[0])}</b><span>${esc(x[1] || '')}</span></button>`;
+  const stage = () => view == 'iso'
+    ? `<div class="stage iso"><div class="lbs">${N.map((x, j) => node(x, j, 1)).join('')}</div><div class="stk"><svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${`<ellipse class="shd" cx="${CX}" cy="${H - TOP + 2}" rx="${HW * .8}" ry="9"/>` + N.map((x, j) => plate(n - 1 - j)).join('')}<line class="ax" x1="${CX}" x2="${CX}" y1="${cy(0)}" y2="${cy(n - 1)}"/><line class="hopl" x1="${CX}" x2="${CX}"/><polygon class="hoph"/></svg><div class="packet"></div></div></div>`
+    : `<div class="stage flat"><div class="packet"></div>${N.map((x, j) => (j ? `<i class="lk" data-l="${j - 1}"><i></i></i>` : '') + node(x, j)).join('')}</div>`;
+  root.innerHTML = `${ask ? `<div class="askq">${ask}</div>` : ''}<div class="row jtop">${names.length > 1 ? `<span class="row scn">${names.map(x => `<button type="button">${esc(x)}</button>`).join('')}</span>` : ''}<span class="row vw" role="group" aria-label="${UI.viewAs}"><button type="button" data-v="iso">${ico('box')}${UI.viewIso}</button><button type="button" data-v="flat">${ico('api')}${UI.viewFlat}</button></span></div><div class="jb"><div class="jv"></div><div class="jt"><div class="row ctl"><button type="button" class="main nx">${UI.next}</button><button type="button" class="pv">${UI.prev}</button><button type="button" class="pl">${UI.auto}</button><label class="gs"><input type="checkbox"${predict ? ' checked' : ''}> ${UI.guess}</label><span class="dots" aria-hidden="true"></span><span class="ct"></span></div><p class="gq" aria-live="polite"></p><div class="say" aria-live="polite"></div></div></div>`;
+  const box = q('.gs input'), guessing = () => box.checked && i < S.length - 1;
+  // Flat view only: put the packet above a station, measured on the page.
   const place = (at, inst) => {
-    const s = st.getBoundingClientRect(), n = ns[at].getBoundingClientRect(), nar = innerWidth <= 700;
+    const st = q('.stage'), k = q('.packet'), s = st.getBoundingClientRect(), r = q(`.node[data-n="${at}"]`).getBoundingClientRect(), nar = innerWidth <= 700;
     if (inst) k.style.transition = 'none';
-    k.style.transform = `translate(${Math.max(0, Math.min(s.width - k.offsetWidth, n.left - s.left + n.width / 2 - k.offsetWidth / 2))}px,${n.top - s.top - (nar ? 38 : 44)}px)`;
+    k.style.transform = `translate(${Math.max(0, Math.min(s.width - k.offsetWidth, r.left - s.left + r.width / 2 - k.offsetWidth / 2))}px,${r.top - s.top - (nar ? 34 : 40)}px)`;
     if (inst) { k.offsetWidth; k.style.transition = ''; }
   };
-  const draw = from => {
-    const s = S[i];
-    if (s.p) k.textContent = s.p;
+  const draw = moved => {
+    const s = S[i], k = q('.packet'), f = i ? S[i - 1].at : null, dir = f == null ? '' : s.at > f ? 'fw' : s.at < f ? 'bk' : 'in';
+    const seen = new Set(S.slice(0, i).map(x => x.at)), done = new Set();
+    for (let m = 1; m < i; m++) for (let l = Math.min(S[m - 1].at, S[m].at); l < Math.max(S[m - 1].at, S[m].at); l++) done.add(l);
+    k.textContent = s.p || '';
     k.classList.toggle('err', s.bad);
-    if (s.p && from != null) place(from, true);
-    k.classList.toggle('show', !!s.p);
-    place(s.at, from == null);
-    ns.forEach((n, x) => { n.classList.toggle('on', x == s.at && !s.bad); n.classList.toggle('off', x == s.at && s.bad); n.classList.remove('miss'); });
-    q('.say').innerHTML = `<h3>${i + 1}. ${s.t}</h3><p>${s.d}</p>${s.e ? `<p class="fx"><b>${UI.effect}</b> ${s.e}</p>` : ''}${s.c ? codeBox(s.c) : ''}${s.s ? `<span class="shape">${s.s}</span><br>` : ''}${s.f ? `<code>${esc(s.f)}</code> ${lineNo(s.n)}` : ''}`;
+    if (view == 'iso') {
+      if (!moved) k.style.transition = 'none';
+      k.style.top = pct(s.at);
+      if (!moved) { k.offsetWidth; k.style.transition = ''; }
+      const hl = q('.hopl'), hh = q('.hoph'), go = dir == 'fw' || dir == 'bk';
+      hl.setAttribute('class', 'hopl ' + (go ? dir + (s.bad ? ' bad' : '') : 'no')); hh.setAttribute('class', 'hoph ' + (go ? dir + (s.bad ? ' bad' : '') : 'no'));
+      if (go) {
+        const a = cy(f), b = cy(s.at), m = (a + b) / 2, d = b > a ? 1 : -1;
+        hl.setAttribute('y1', a); hl.setAttribute('y2', b);
+        hh.setAttribute('points', pts([[CX - 8, m - 6 * d], [CX + 8, m - 6 * d], [CX, m + 7 * d]]));
+      }
+      all('.pl8', root).forEach(g => { const x = +g.dataset.n; g.setAttribute('class', 'pl8' + (x == s.at ? (s.bad ? ' off' : ' on') : seen.has(x) ? ' seen' : '')); });
+    } else {
+      if (moved && f != null) place(f, true);
+      place(s.at, !moved);
+      all('.lk', root).forEach(l => { const x = +l.dataset.l, act = (dir == 'fw' && x >= f && x < s.at) || (dir == 'bk' && x >= s.at && x < f); l.className = 'lk' + (act ? ' act ' + dir + (s.bad ? ' bad' : '') : done.has(x) ? ' done' : ''); });
+    }
+    k.classList.add('show');
+    all('.node', root).forEach(b => { const x = +b.dataset.n; b.className = 'node' + (x == s.at ? (s.bad ? ' off' : ' on') : seen.has(x) ? ' seen' : ''); });
+    const hop = dir == 'in' ? `<b>${UI.hopIn}</b> <bdi>${esc(N[s.at][0])}</bdi>` : dir ? `<b>${dir == 'fw' ? UI.hopFw : UI.hopBk}</b> <bdi>${esc(N[f][0])}</bdi> ${arrow} <bdi>${esc(N[s.at][0])}</bdi>` : '';
+    q('.say').innerHTML = `${hop ? `<p class="hop ${dir}${s.bad ? ' bad' : ''}">${hop}</p>` : ''}<h3>${i + 1}. ${s.t}</h3><p>${s.d}</p>${s.e ? `<p class="fx"><b>${UI.effect}</b> ${s.e}</p>` : ''}${s.c ? codeBox(s.c) : ''}${s.s ? `<span class="shape">${s.s}</span><br>` : ''}${s.f ? `<code>${esc(s.f)}</code> ${lineNo(s.n)}` : ''}`;
     q('.ct').textContent = `${i + 1} ${UI.of} ${S.length}`;
-    q('.dots').innerHTML = S.map((x, n) => `<i class="${n < i ? 'd' : n == i ? 'c' : ''}"></i>`).join('');
+    q('.dots').innerHTML = S.map((x, m) => `<i class="${m < i ? 'd' : m == i ? 'c' : ''}"></i>`).join('');
     q('.pv').disabled = !i; q('.nx').disabled = i == S.length - 1;
     root.classList.toggle('guess', guessing());
     q('.gq').textContent = guessing() ? UI.guessQ : '';
   };
-  const go = n => { const f = S[i].at; i = n; draw(f); };
+  const show = v => {
+    view = v; try { localStorage['ep:view'] = v; } catch (e) {}
+    root.classList.toggle('v-iso', v == 'iso');
+    q('.jv').innerHTML = stage();
+    all('.vw button', root).forEach(b => b.setAttribute('aria-pressed', b.dataset.v == v));
+    draw();
+  };
+  const go = m => { i = m; draw(true); };
   const stop = () => { clearInterval(T); T = null; q('.pl').textContent = UI.auto; };
   q('.nx').onclick = () => { stop(); go(i + 1); };
   q('.pv').onclick = () => { stop(); i--; draw(); };
@@ -184,18 +264,20 @@ function wireJourney(root) {
     T = setInterval(() => { if (!root.isConnected) return stop(); if (i < S.length - 1) go(i + 1); if (i == S.length - 1) stop(); }, 12000);
   };
   // Guess mode: click the station you think receives the request next.
-  ns.forEach((n, x) => n.onclick = () => {
-    if (!guessing()) return;
+  q('.jv').onclick = e => {
+    const hit = e.target.closest && e.target.closest('.node,.pl8'), b = hit && q(`.node[data-n="${hit.getAttribute('data-n')}"]`);
+    if (!b || !guessing()) return;
     stop();
-    if (x == S[i + 1].at) { gain(5, 'j' + root.dataset.k + ':' + si + ':' + i); go(i + 1); q('.gq').textContent = UI.yes + (guessing() ? ' ' + UI.guessQ : ''); }
-    else { n.classList.add('miss'); q('.gq').textContent = UI.guessNo; }
-  });
+    if (+b.dataset.n == S[i + 1].at) { gain(5, 'j' + root.dataset.k + ':' + si + ':' + i); go(i + 1); q('.gq').textContent = UI.yes + (guessing() ? ' ' + UI.guessQ : ''); }
+    else { b.classList.add('miss'); q('.gq').textContent = UI.guessNo; }
+  };
   box.onchange = () => draw();
-  all('.scn button', root).forEach((b, n, l) => b.onclick = () => { stop(); press(l, n); S = sc[names[n]]; si = n; i = 0; draw(); });
+  all('.vw button', root).forEach(b => b.onclick = () => show(b.dataset.v));
+  all('.scn button', root).forEach((b, m, l) => b.onclick = () => { stop(); press(l, m); S = sc[names[m]]; si = m; i = 0; draw(); });
   press(all('.scn button', root), 0);
-  addEventListener('resize', () => root.isConnected && place(S[i].at, true));
-  draw();
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => root.isConnected && place(S[i].at, true));
+  addEventListener('resize', () => root.isConnected && view == 'flat' && place(S[i].at, true));
+  show(view);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => root.isConnected && view == 'flat' && place(S[i].at, true));
 }
 
 function wirePick(root) {

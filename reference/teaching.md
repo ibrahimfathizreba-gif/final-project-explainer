@@ -83,7 +83,7 @@ If the project has no layers at all (one file, or every screen reading and writi
 Choose the action the student will demo, usually signing in or the main "create" action. In a project with no network, an action is still a path: from the click or the menu choice, through the logic, to the data.
 
 - `seq` for the whole request, with real file or function names as actors.
-- `journey` with `"predict": true`, opened by an `ask` question the student can answer at the last step: the success path with the real line and the `effect` of every hop, then one scenario per failure (wrong input, missing field, not logged in, server stopped).
+- `journey` with `"predict": true`, opened by an `ask` question the student can answer at the last step: the success path with the real line and the `effect` of every hop, then one scenario per failure (wrong input, missing field, not logged in, server stopped). Order the stations from the screen to the data, so the layered view shows the request going down and the answer coming back up, and each failure visibly stops at the part that refuses it.
 - A `funcs` block: every function on this path and the ones beside it in the same files. For each: file, definition line, job in one sentence, what it calls. The page works out who calls it and lets the student click from caller to callee. Examiners point at a function and ask what it does and who calls it; this is where the student learns to answer.
 - `cx` blocks for each layer's file, in the order the request visits them.
 - `trace`: a second, simpler request the student fills in alone.

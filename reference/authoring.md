@@ -81,7 +81,7 @@ A block is a string (one paragraph) or an object with `"t"`.
 | `code` | `code`, optional `file` | plain code block. Checked when `file` is given |
 | `cmd` | `cmd` | a command with a copy button |
 | `seq` | `actors` (2 to 5), `msgs`: [{ "from", "to", "text", "kind" }] | sequence diagram. `from` and `to` are actor numbers from 0. `kind` is `"reply"` (dashed) or `"error"` (red). `from` equal to `to` draws a note on that actor |
-| `journey` | `nodes` (2 to 5): [["name", "detail"]], `scenarios`: { "name": [steps] }, optional `predict`: true, optional `ask`: a question shown above it | a packet moving between stations, step by step, one tab per scenario |
+| `journey` | `nodes` (2 to 5): [["name", "detail", optional "picture"]], `scenarios`: { "name": [steps] }, optional `predict`: true, optional `ask`: a question shown above it | a packet moving between stations, step by step, one tab per scenario. The page draws it two ways and the reader switches between them: the stations as stacked layers in 3D, and the stations in a row |
 | `pick` | `items`: [["label", "title", content]], optional `prose`: true | list on one side, explanation on the other: folders, tables, screens. `content` is a string or a list of static blocks. Set `prose` when labels are words, not paths |
 | `match` | `options`, `items`: [["thing", "right option"]], optional `prompt` | the reader assigns each file or term to a layer or meaning |
 | `trace` | `cols`, `rows`, optional `given`: [column numbers], optional `intro` | a table the reader fills in before opening the answer. `given` columns are shown; the rest are inputs with the answer hidden |
@@ -94,6 +94,8 @@ A block is a string (one paragraph) or an object with `"t"`.
 | `html` | `html` | raw HTML, only for a custom simulator |
 
 **Journey step:** `{ "at": 1, "packet": "POST /api/login", "title": "...", "text": "...", "code": "...", "file": "server/routes/auth.js", "shape": "{ email, password }", "error": true }`. Only `at` (the station number, from 0) and `title` are required. `effect` says what this step returns or changes, in one line. The packet travels from the previous step's station. `code` is checked against `file`. Start `file` with `!` to show code that is not literally in it, such as the HTTP request a route receives. With `"predict": true` the reader clicks the station they think comes next before each step; use it for the main request of the lesson.
+
+**Journey stations:** list them in the order the action travels, from where it starts (the user, a screen, a device) to where the data lives. The layered view puts the first station on top, so the action is seen going down through the parts and the answer coming back up; each step is labelled as going, coming back, or staying inside a station, from its `at` and the step before. In a failure scenario, stop at the station that refuses and go back from there: the stations never reached stay unlit, which shows where it stopped. The picture on each station is chosen from its name and detail; to set it yourself, add a third item, one of `user`, `screen`, `mobile`, `api`, `route`, `guard`, `logic`, `code`, `data`, `file`, `ai`, `cloud`, `device`, `box`. You write nothing else for the two views.
 
 **Sequence diagram and journey together:** the `seq` block is the picture the student can draw on a board; the `journey` is the same request slowed down with the real lines. Use both for the main request.
 
