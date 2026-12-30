@@ -40,7 +40,7 @@ The snippets in this file come from a web project only because one had to be pic
 - `lang`: `ar` and `en` have built-in labels. Direction is guessed from it; set `"dir"` to force one.
 - `terms`: the glossary shared by all lessons. A lesson can add its own in `"terms"`.
 - Lesson `n` is read from `l<n>.json` unless the entry has `"file"`. A lesson whose file does not exist yet is listed on the index without a link.
-- Optional `"ui"`: replace any label from `assets/ui.json`, for example to match a dialect. Optional `"theme"`: `{ "navy": "#0B3D5C", "sky": "#E1EDF6", "teal": "#0F6F73", "tint": "#D8EBEA", "muted": "#4A6878", "line": "#C3D7E5" }`. `navy` is dark with white text on it, `sky` is the page background, `teal` is the accent, `tint` is a pale accent.
+- Optional `"ui"`: replace any label from `assets/ui.json`, for example to match a dialect. Optional `"theme"`: `{ "brand": "#0B5ED7" }`, the project's own main colour, so the lessons look like part of the project. Take it from the project and do not invent it: the primary colour in its CSS or design tokens, its Tailwind or Material theme, a Flutter `seedColor` or `primarySwatch`, or the colour of its main button or top bar. Give the colour as it is in the project; the page works out every shade from it, light and dark, and keeps the text readable. If the project has no clear main colour (a command-line program, plain unstyled pages), leave `theme` out. The six shades can also be set one by one and win over the worked-out ones, though you rarely need that: `navy` is dark with white text on it, `sky` is the page background, `teal` is the accent, `tint` is a pale accent, then `muted` and `line`.
 
 ## A lesson file
 

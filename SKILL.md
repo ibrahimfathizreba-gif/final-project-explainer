@@ -99,7 +99,7 @@ The plan is also flexible in time. Fit it to the date and the hours the student 
 
 ## 4. Write lesson 1, then check with the student
 
-Write, build and test lesson 1 first. Send it and ask whether the depth and style suit them. Then write the rest at that depth. If they asked for everything at once, write all of them.
+Write, build and test lesson 1 first. In `course.json`, set `theme.brand` to the project's own main colour, if it has one, so the lessons look like part of the project. Send it and ask whether the depth and style suit them. Then write the rest at that depth. If they asked for everything at once, write all of them.
 
 What makes a lesson good:
 

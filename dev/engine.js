@@ -471,12 +471,44 @@ function celebrate() {
 function setMode(m) { document.documentElement.dataset.mode = m; try { localStorage['ep:mode'] = m; } catch (e) {} }
 
 // ---------- pages ----------
+// Colours. A course can give its project's main colour as theme.brand. Every shade the page
+// uses, light and dark, is worked out from it and kept readable against the background it
+// sits on. The six shades can still be given one by one; those win.
+const BRAND = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i;
+function palette(brand) {
+  let x = brand.slice(1); if (x.length == 3) x = x.replace(/./g, c => c + c);
+  const rgb = [0, 2, 4].map(i => parseInt(x.substr(i, 2), 16) / 255);
+  const mx = Math.max(...rgb), mn = Math.min(...rgb), l0 = (mx + mn) / 2, d = mx - mn;
+  const s0 = d ? d / (1 - Math.abs(2 * l0 - 1)) : 0, [r, g, b] = rgb;
+  const h = !d ? 0 : mx == r ? ((g - b) / d + 6) % 6 : mx == g ? (b - r) / d + 2 : (r - g) / d + 4;
+  // Colours with a fixed meaning stay apart from the brand: red marks an error, green a right answer, amber the way back.
+  const deg = h * 60, vivid = s0 > .25, red = vivid && (deg < 15 || deg >= 340), green = vivid && deg >= 136 && deg < 180, amber = vivid && deg >= 15 && deg < 75;
+  // a shade of hue H (0 to 6) with saturation at most S and lightness L
+  const hue = (H, sat) => (S, L) => { const a = Math.min(sat, S) * Math.min(L, 1 - L), f = n => { const k = (n + H * 2) % 12; return L - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)); }; return [f(0), f(8), f(4)]; };
+  const col = hue(h, red ? Math.min(s0, .45) : s0), pale = hue(h, red ? Math.min(s0, .2) : s0), indigo = hue(3.9, .7), amberC = hue(.6, 1);
+  const lum = c => { const [R, G, B] = c.map(v => v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4)); return .2126 * R + .7152 * G + .0722 * B; };
+  const ratio = (a, c) => { const p = lum(a), q = lum(c); return (Math.max(p, q) + .05) / (Math.min(p, q) + .05); };
+  // move a shade darker (step < 0) or lighter until it reads on the background it is used on
+  const fit = (shade, S, L, bg, step) => { let c = shade(S, L); for (let k = 0; k < 60 && ratio(c, bg) < 4.6 && L > .03 && L < .97; k++) c = shade(S, L += step); return c; };
+  const hex = c => '#' + c.map(v => ('0' + Math.round(v * 255).toString(16)).slice(-2)).join('');
+  const tint = pale(.55, .93), dsoft = pale(.35, .24), own = !red && !green, out = { t: {}, d: {} };
+  const t = { navy: col(.6, .2), sky: pale(.5, .97), tint, line: pale(.35, .86), muted: fit(pale, .2, .42, tint, -.015), editor: col(.45, .15), pl: pale(.4, .81), pr: pale(.4, .88),
+    teal: own ? fit(col, 1, Math.min(l0, .5), tint, -.015) : fit(indigo, 1, .55, tint, -.015), back: amber ? fit(indigo, 1, .55, tint, -.015) : fit(amberC, 1, .35, tint, -.015) };
+  const dk = { paper: pale(.35, .09), card: pale(.35, .14), soft: dsoft, line: pale(.3, .33), ink: pale(.4, .94), muted: fit(pale, .25, .74, dsoft, .015), editor: pale(.4, .06), pl: pale(.35, .24), pr: pale(.35, .31),
+    signal: own ? fit(col, .9, Math.max(l0, .72), dsoft, .015) : fit(indigo, 1, .8, dsoft, .015) };
+  if (amber) dk.back = fit(indigo, 1, .8, dsoft, .015);
+  Object.keys(t).forEach(k => out.t[k] = hex(t[k])); Object.keys(dk).forEach(k => out.d[k] = hex(dk[k]));
+  return out;
+}
+
 function setup(D) {
   CUR = D; DIR = D.dir || (/^(ar|he|fa|ur)/.test(D.lang || 'ar') ? 'rtl' : 'ltr');
   UI = Object.assign({}, LABELS[D.lang || 'ar'] || LABELS.en, D.ui);
   TERMS = D.terms || {}; USED = new Set(); REG = [];
   const root = document.documentElement; root.lang = D.lang || 'ar'; root.dir = DIR;
-  ['navy', 'sky', 'teal', 'tint', 'muted', 'line'].forEach(k => D.theme && D.theme[k] ? root.style.setProperty('--t-' + k, D.theme[k]) : root.style.removeProperty('--t-' + k));
+  const T = D.theme || {}, P = BRAND.test(T.brand || '') ? palette(T.brand) : { t: {}, d: {} };
+  ['navy', 'sky', 'teal', 'tint', 'muted', 'line', 'editor', 'pl', 'pr', 'back'].forEach(k => T[k] || P.t[k] ? root.style.setProperty('--t-' + k, T[k] || P.t[k]) : root.style.removeProperty('--t-' + k));
+  ['paper', 'card', 'soft', 'line', 'ink', 'muted', 'signal', 'editor', 'pl', 'pr', 'back'].forEach(k => P.d[k] ? root.style.setProperty('--d-' + k, P.d[k]) : root.style.removeProperty('--d-' + k));
   let mode = 'light'; try { mode = localStorage['ep:mode'] || mode; } catch (e) {}
   root.dataset.mode = mode;
 }

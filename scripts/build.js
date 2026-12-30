@@ -43,6 +43,7 @@ const assets = path.join(__dirname, '..', 'assets');
 if (!fs.existsSync(path.join(src, 'course.json'))) fail('No course.json in ' + src);
 let C; try { C = readJSON(path.join(src, 'course.json')); } catch (e) { fail('course.json is not valid JSON: ' + e.message); }
 if (!Array.isArray(C.lessons) || !C.lessons.length) fail('course.json needs a "lessons" list');
+if (C.theme && C.theme.brand != null && !/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(C.theme.brand)) fail('course.json: "theme.brand" must be a colour written like "#0B5ED7"');
 const root = path.resolve(src, C.root || '.'), out = path.resolve(src, C.out || '..');
 if (!fs.existsSync(root)) fail('Project root not found: ' + root);
 const TPL = fs.readFileSync(path.join(assets, 'lesson.html'), 'utf8');

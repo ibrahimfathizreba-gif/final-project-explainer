@@ -91,6 +91,9 @@ except ValueError as e:
     fail('course.json is not valid JSON: ' + str(e))
 if not isinstance(C, dict) or not isinstance(C.get('lessons'), list) or not C['lessons']:
     fail('course.json needs a "lessons" list')
+_theme = C.get('theme')
+if isinstance(_theme, dict) and _theme.get('brand') is not None and not (isinstance(_theme['brand'], str) and re.match(r'^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$', _theme['brand'])):
+    fail('course.json: "theme.brand" must be a colour written like "#0B5ED7"')
 root = os.path.abspath(os.path.join(src, C.get('root') or '.'))
 out = os.path.abspath(os.path.join(src, C.get('out') or '..'))
 if not os.path.exists(root):
