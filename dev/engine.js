@@ -28,9 +28,11 @@ const md = s => mdPlain(s).replace(/\[\[([^\]]+)\]\]/g, (m, t) => {
 const KW = /^(?:const|let|var|function|return|if|else|for|while|switch|case|break|continue|async|await|new|class|extends|import|from|export|default|require|try|catch|finally|throw|public|private|protected|static|void|def|elif|foreach|raise|except|with|as|in|is|not|and|or|pass|lambda|None|True|False|of|typeof|instanceof|namespace|true|false|null|this|SELECT|FROM|WHERE|JOIN|LEFT|RIGHT|INNER|ON|ORDER|BY|GROUP|HAVING|INSERT|INTO|VALUES|UPDATE|SET|DELETE|CREATE|TABLE|ALTER|ADD|COLUMN|NOT|NULL|PRIMARY|KEY|FOREIGN|REFERENCES|UNIQUE|DEFAULT|AND|OR|AS|IF|EXISTS|Dim|Sub|End|Then)$/;
 function hl(src) {
   src = String(src == null ? '' : src);
-  const re = /((?<![:\w])\/\/[^\n]*|\/\*[\s\S]*?\*\/)|('(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|`(?:\\.|[^`\\])*`)|(\b\d+(?:\.\d+)?\b)|([A-Za-z_$][\w$]*)/g;
+  const re = /(\/\/[^\n]*|\/\*[\s\S]*?\*\/)|('(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|`(?:\\.|[^`\\])*`)|(\b\d+(?:\.\d+)?\b)|([A-Za-z_$][\w$]*)/g;
   let out = '', last = 0, m;
   while ((m = re.exec(src))) {
+    // "//" right after a colon or a word is part of a URL, not a comment
+    if (m[1] && m[0][1] == '/' && m.index && /[:\w]/.test(src[m.index - 1])) { re.lastIndex = m.index + 2; continue; }
     const t = m[0], c = m[1] ? 'cm' : m[2] ? 'st' : m[3] ? 'nu' : KW.test(t) ? 'kw' : src[re.lastIndex] == '(' ? 'fn' : '';
     out += esc(src.slice(last, m.index)) + (c ? `<i class="${c}">${esc(t)}</i>` : esc(t));
     last = re.lastIndex;
@@ -483,5 +485,9 @@ function player() {
 }
 
 const D = window.LESSON;
-if (!D) player(); else if (D.index) renderIndex(D); else renderLesson(D);
+try { if (!D) player(); else if (D.index) renderIndex(D); else renderLesson(D); }
+catch (e) {
+  document.body.innerHTML = '<div style="font:18px/1.8 Tahoma,sans-serif;padding:24px;direction:ltr">This lesson could not be shown. Build it again, or send this message to whoever made it:<br><code>' + esc(e && e.message) + '</code></div>';
+  setTimeout(() => { throw e; });
+}
 })();

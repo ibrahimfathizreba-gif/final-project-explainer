@@ -3,9 +3,9 @@
 /* Look: study notes on an editor. Indigo ink, one highlighter yellow for what is earned or important, code in a dark editor.
    Course colours (course.json "theme") arrive as --t-* and apply in the light mode. */
 :root{--paper:var(--t-sky,#F4F6FC);--card:#fff;--ink:var(--t-navy,#232B5C);--soft:var(--t-tint,#E8EBFA);--muted:var(--t-muted,#5F6789);--line:var(--t-line,#D6DBEE);--signal:var(--t-teal,#3D4EDB);
- --marker:#FFD84D;--marker-ink:#232B5C;--editor:#161B3A;--ok:#128A5E;--okt:#DDF4EA;--bad:#C9353B;--badt:#FCE4E4;--btn:var(--ink);--btn-ink:#fff;
+ --marker:#FFD84D;--marker-ink:#232B5C;--mark-soft:#FFF0B8;--editor:#161B3A;--ok:#128A5E;--okt:#DDF4EA;--bad:#C9353B;--badt:#FCE4E4;--btn:var(--ink);--btn-ink:#fff;
  --navy:var(--ink);--sky:var(--paper);--teal:var(--signal);--tint:var(--soft)}
-[data-mode=dark]{--paper:#111530;--card:#1A2045;--ink:#E9ECFB;--soft:#262E5E;--muted:#A6AED3;--line:#363F73;--signal:#9AA7FF;--editor:#0B0E22;--ok:#4AD6A0;--okt:#143D32;--bad:#FF8A90;--badt:#47202A;--btn:var(--marker);--btn-ink:#232B5C}
+[data-mode=dark]{--mark-soft:#4D4622;--paper:#111530;--card:#1A2045;--ink:#E9ECFB;--soft:#262E5E;--muted:#A6AED3;--line:#363F73;--signal:#9AA7FF;--editor:#0B0E22;--ok:#4AD6A0;--okt:#143D32;--bad:#FF8A90;--badt:#47202A;--btn:var(--marker);--btn-ink:#232B5C}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;scroll-padding-top:76px}
 body{margin:0;background:var(--paper);color:var(--ink);font:400 17px/1.85 Readex,"Segoe UI",Tahoma,sans-serif}
@@ -72,7 +72,7 @@ h2{font-size:clamp(22px,3.6vw,27px)}
 section.ok .done button{background:var(--okt);border-color:var(--ok);color:var(--ink)}
 .finish{background:var(--marker);color:var(--marker-ink);border:2px solid var(--marker-ink);border-radius:18px;padding:26px 22px;margin:34px 0 0;text-align:center}
 .finish h2{font-size:28px}.finish p{margin:8px auto 14px}.finish a{display:inline-block;background:var(--marker-ink);color:#fff;text-decoration:none;border-radius:10px;padding:8px 20px}
-.cf{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:40}
+.cf{position:fixed;top:0;left:0;right:0;bottom:0;pointer-events:none;overflow:hidden;z-index:40}
 .cf i{position:absolute;top:-16px;width:9px;height:15px;animation:fall 1.9s ease-in forwards}
 @keyframes fall{to{transform:translateY(105vh) rotate(540deg)}}
 .next{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:34px}
@@ -81,7 +81,7 @@ main>.note{margin:22px 0 0}
 
 /* prose blocks */
 .why{margin:6px 0 14px;padding:0;padding-inline-start:22px}.why li{margin:4px 0;max-width:66ch}
-.key{background:color-mix(in srgb,var(--marker) 42%,var(--card));border-inline-start:6px solid var(--marker);border-radius:10px;padding:14px 18px;margin:18px 0}.key p:last-child{margin:0}
+.key{background:var(--mark-soft);border-inline-start:6px solid var(--marker);border-radius:10px;padding:14px 18px;margin:18px 0}.key p:last-child{margin:0}
 .note{background:var(--badt);border-inline-start:6px solid var(--bad);border-radius:10px;padding:12px 18px;margin:16px 0}
 .tw{overflow-x:auto;margin:14px 0;border:1.5px solid var(--line);border-radius:14px;background:var(--card)}
 table{width:100%;border-collapse:collapse}
@@ -113,7 +113,7 @@ button.term:hover{background:var(--soft)}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
 .fc{display:block;width:100%;min-height:112px;padding:14px;text-align:center;border-radius:14px}
 .fc .a{font:700 17px/1.5 Alexandria,Tahoma,sans-serif}.fc .b{display:none;font-size:14.5px;line-height:1.75;text-align:start}
-.fc.flip{background:color-mix(in srgb,var(--marker) 42%,var(--card));border-color:var(--marker)}.fc.flip .a{display:none}.fc.flip .b{display:block}
+.fc.flip{background:var(--mark-soft);border-color:var(--marker)}.fc.flip .a{display:none}.fc.flip .b{display:block}
 
 /* journey */
 .j{margin:18px 0}

@@ -22,7 +22,26 @@ SECRET_TEXT = [
 ]
 HARMLESS = re.compile(r'(required|hashed|string|password|passwd|text|hidden|nullable|confirmed|bearer|null|none|true|false|token|secret|changeme|example|test|your[_-].*|x{3,}|\*+|\.+)', re.I)
 PROPERTY = re.compile(r'[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)+')
+# Also not secrets: a version range ("^9.0.2" beside a package whose name ends in token or pass), and plain words joined by - or _ ("wrong-password", "API_KEY").
+VERSION = re.compile(r'(?:[\^~<>=]+\s*)?v?\d+\.\d+(?:\.[\dx*]+)*(?:[-+.][0-9A-Za-z.]+)*')
+WORDS = re.compile(r'[A-Za-z]+(?:[-_][A-Za-z]+)+')
 TERM = re.compile(r'\[\[([^\]]+)\]\]')
+
+
+_quiet = False
+
+def say(msg):
+    """Prints a line. If the reader of the output went away (as with `| head`), the build still finishes."""
+    global _quiet
+    if _quiet:
+        return
+    try:
+        sys.stdout.write(msg + '\n')
+        sys.stdout.flush()
+    except (BrokenPipeError, OSError):
+        _quiet = True
+        try: os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
+        except Exception: pass
 
 
 def arr(x):
@@ -40,12 +59,21 @@ def flag(ctx, msg):
         ctx['bad'].append(msg)
 
 def fail(msg):
-    print(msg, file=sys.stderr)
+    sys.stderr.write(msg + '\n')
     sys.exit(1)
 
 def read_text(f):
-    with open(f, encoding='utf-8', errors='replace', newline='') as h:
-        t = h.read()
+    """Reads text whatever its encoding: UTF-8 with or without a mark, UTF-16 (PowerShell, SQL Server scripts), else Windows-1256."""
+    with open(f, 'rb') as h:
+        b = h.read()
+    if b[:2] == b'\xff\xfe':
+        return b[2:].decode('utf-16-le', errors='replace')
+    if b[:2] == b'\xfe\xff':
+        return b[2:].decode('utf-16-be', errors='replace')
+    try:
+        t = b.decode('utf-8')
+    except UnicodeDecodeError:
+        return b.decode('cp1256', errors='replace')
     return t[1:] if t.startswith('\ufeff') else t
 
 def read_json(f):
@@ -343,10 +371,10 @@ def scan_text(L, terms, ctx):
             for m in TERM.finditer(s):
                 if terms.get(m.group(1)) is None:
                     flag(ctx, 'TERM [[%s]] has no definition in "terms"' % m.group(1))
-        for pattern, group, what in SECRET_TEXT:
+        for kind, (pattern, group, what) in enumerate(SECRET_TEXT):
             for m in pattern.finditer(s):
                 value = m.group(group)
-                if not value.isascii() or HARMLESS.fullmatch(value) or PROPERTY.fullmatch(value):
+                if not value.isascii() or HARMLESS.fullmatch(value) or PROPERTY.fullmatch(value) or VERSION.fullmatch(value) or (kind == 0 and WORDS.fullmatch(value)):
                     continue
                 flag(ctx, 'SECRET: the lesson shows what looks like a real secret (%s). Replace the value with ... and build again' % (m.group(what) if isinstance(what, int) else what))
     each_string(L, False, look)
@@ -405,7 +433,7 @@ for n in range(1, len(names)):
         scan_text(L, terms, ctx)
     if ctx['bad']:
         failed = 1
-        print('lesson %d: NOT WRITTEN, %d problem(s)\n  %s' % (n, len(ctx['bad']), '\n  '.join(ctx['bad'])))
+        say('lesson %d: NOT WRITTEN, %d problem(s)\n  %s' % (n, len(ctx['bad']), '\n  '.join(ctx['bad'])))
     else:
         D = {'n': n, 'title': L.get('title') or names[n], 'lead': L.get('lead'), 'lang': lang, 'dir': direction, 'ui': C.get('ui'), 'theme': C.get('theme'), 'terms': terms,
              'course': C.get('title'), 'home': encode_uri(index_name), 'prev': link(n - 1), 'next': link(n + 1), 'sections': L['sections'], 'quiz': L.get('quiz'), 'oral': L.get('oral'),
@@ -413,7 +441,7 @@ for n in range(1, len(names)):
         D = {k: v for k, v in D.items() if v is not None}
         write(out_name(n), page('%s %d: %s' % (UI['lesson'], n, names[n]), D))
         written.add(n)
-        print('lesson %d: %d code lines checked, ok -> %s' % (n, ctx['checked'], out_name(n)))
+        say('lesson %d: %d code lines checked, ok -> %s' % (n, ctx['checked'], out_name(n)))
     if isinstance(L, dict):
         for o in arr(L.get('oral')):
             if isinstance(o, dict):
@@ -424,7 +452,7 @@ index = {'index': True, 'title': C.get('title') or UI['index'], 'lead': C.get('l
          'lessons': [{'n': i + 1, 'name': names[i + 1], 'day': (l.get('day') if isinstance(l, dict) else '') or '', 'href': encode_uri(out_name(i + 1)) if (i + 1) in written else None} for i, l in enumerate(lessons)]}
 index = {k: v for k, v in index.items() if v is not None}
 write(index_name, page(C.get('title') or UI['index'], index))
-print('output: ' + out)
+say('output: ' + out)
 if failed:
-    print('Fix the lines above and build again. A lesson with a problem is never written.')
+    say('Fix the lines above and build again. A lesson with a problem is never written.')
 sys.exit(failed)

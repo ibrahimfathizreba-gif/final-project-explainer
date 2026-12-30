@@ -12,7 +12,7 @@ const ui = JSON.stringify(JSON.parse(read(assets, 'ui.json')));
 const engine = read(dev, 'engine.js').replace('/*__UI__*/{}', () => ui);
 
 const html = '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>__TITLE__</title><style>' + css +
-  '</style></head><body><noscript>This lesson needs JavaScript.</noscript><script>window.LESSON=/*__LESSON__*/null;</script><script>' + engine + '</script></body></html>\n';
+  '</style></head><body><noscript><div style="font:18px/1.9 Tahoma,sans-serif;padding:24px"><p dir="rtl">هذا الدرس يحتاج متصفحا كاملا. افتح الملف بمتصفح Chrome أو Safari أو Edge أو Firefox: اضغط على الملف مطولا، اختر «فتح بواسطة»، ثم اختر المتصفح.</p><p dir="ltr">This lesson needs a full browser. Open the file with Chrome, Safari, Edge or Firefox.</p></div></noscript><script>window.LESSON=/*__LESSON__*/null;</script><script>' + engine + '</script></body></html>\n';
 
 const count = (s, x) => s.split(x).length - 1;
 for (const [mark, n] of [['__TITLE__', 1], ['/*__LESSON__*/null', 1], ['<html lang="ar" dir="rtl">', 1], ['</script>', 2], ['@@HEAD@@', 0], ['@@BODY@@', 0], ['/*__UI__*/{}', 0]])

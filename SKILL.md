@@ -130,7 +130,7 @@ node   scripts/test.js   <lessons> <folder for screenshots>     (Node 22 or newe
 
 ## 6. Hand over, then tutor
 
-Give the index page ("Start here"), what was checked and tested and what was not, and the gaps an examiner could find.
+Give the index page ("Start here"), what was checked and tested and what was not, and the gaps an examiner could find. Tell the student to open the lessons in a full browser (Chrome, Edge, Safari, Firefox): the file previews inside chat apps and file managers do not run them. Their progress and points are kept in that browser only.
 
 After that the chat is for tutoring, and it matters as much as the lessons:
 

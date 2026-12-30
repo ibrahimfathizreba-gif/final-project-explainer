@@ -18,13 +18,24 @@ const SECRET_TEXT = [
 ];
 const HARMLESS = /^(required|hashed|string|password|passwd|text|hidden|nullable|confirmed|bearer|null|none|true|false|token|secret|changeme|example|test|your[_-].*|x{3,}|\*+|\.+)$/i;
 const PROPERTY = /^[A-Za-z_]\w*(\.[A-Za-z_]\w*)+$/;
+// Also not secrets: a version range ("^9.0.2" beside a package whose name ends in token or pass), and plain words joined by - or _ ("wrong-password", "API_KEY").
+const VERSION = /^(?:[\^~<>=]+\s*)?v?\d+\.\d+(?:\.[\dx*]+)*(?:[-+.][0-9A-Za-z.]+)*$/, WORDS = /^[A-Za-z]+(?:[-_][A-Za-z]+)+$/;
 
+process.stdout.on('error', () => {});   // the reader of the output went away (as with `| head`): finish the build anyway
 const arr = x => x == null ? [] : Array.isArray(x) ? x : [x];
 const norm = s => String(s).replace(/\s+/g, ' ').trim();
 const isInt = (x, lo, hi) => Number.isInteger(x) && x >= lo && x < hi;
 const flag = (ctx, msg) => { if (!ctx.seen.has(msg)) { ctx.seen.add(msg); ctx.bad.push(msg); } };
 const fail = msg => { console.error(msg); process.exit(1); };
-const readJSON = f => JSON.parse(fs.readFileSync(f, 'utf8').replace(/^\uFEFF/, ''));
+// Reads text whatever its encoding: UTF-8 with or without a mark, UTF-16 (PowerShell, SQL Server scripts), else Windows-1256.
+function readText(f) {
+  const b = fs.readFileSync(f);
+  if (b[0] === 0xFF && b[1] === 0xFE) return new TextDecoder('utf-16le').decode(b.subarray(2));
+  if (b[0] === 0xFE && b[1] === 0xFF) return new TextDecoder('utf-16be').decode(b.subarray(2));
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(b).replace(/^\uFEFF/, ''); }
+  catch (e) { try { return new TextDecoder('windows-1256').decode(b); } catch (e2) { return b.toString('latin1'); } }
+}
+const readJSON = f => JSON.parse(readText(f));
 
 const src = path.resolve(process.argv[2] || '.');
 const assets = path.join(__dirname, '..', 'assets');
@@ -47,7 +58,7 @@ function fileInfo(f, ctx) {
     else if (p !== root && !p.startsWith(root + path.sep)) cache[f] = { err: 'OUTSIDE the project: ' + f };
     else if (!fs.existsSync(p)) cache[f] = { err: 'MISSING ' + f };
     else if (fs.statSync(p).isDirectory()) cache[f] = { T: '', L: [] };
-    else { const t = fs.readFileSync(p, 'utf8').replace(/^\uFEFF/, ''); cache[f] = { T: norm(t), L: t.split('\n').map(norm) }; }
+    else { const t = readText(p); cache[f] = { T: norm(t), L: t.split('\n').map(norm) }; }
   }
   if (cache[f].err) flag(ctx, cache[f].err);
   return cache[f];
@@ -203,11 +214,11 @@ function eachString(node, isCode, fn) {
 function scanText(L, terms, ctx) {
   eachString(L, false, (s, isCode) => {
     if (!isCode) for (const m of s.matchAll(/\[\[([^\]]+)\]\]/g)) if (terms[m[1]] == null) flag(ctx, `TERM [[${m[1]}]] has no definition in "terms"`);
-    for (const [re, group, what] of SECRET_TEXT) for (const m of s.matchAll(re)) {
+    SECRET_TEXT.forEach(([re, group, what], kind) => { for (const m of s.matchAll(re)) {
       const value = m[group];
-      if (/[^\x00-\x7f]/.test(value) || HARMLESS.test(value) || PROPERTY.test(value)) continue;
+      if (/[^\x00-\x7f]/.test(value) || HARMLESS.test(value) || PROPERTY.test(value) || VERSION.test(value) || (kind === 0 && WORDS.test(value))) continue;
       flag(ctx, `SECRET: the lesson shows what looks like a real secret (${typeof what === 'number' ? m[what] : what}). Replace the value with ... and build again`);
-    }
+    } });
   });
 }
 
