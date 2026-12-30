@@ -51,14 +51,16 @@ The snippets in this file come from a web project only because one had to be pic
   "sections": [
     { "id": "big", "nav": "الصورة الكاملة", "title": "1. الطلب كله في رسم واحد", "blocks": [ "فقرة.", { "t": "key", "text": "..." } ] }
   ],
+  "why": [ { "q": "لماذا تخزن hash لكلمة المرور؟", "reason": "السبب الحقيقي في هذا المشروع", "how": "كيف يفعلها الكود", "file": "server/services/authService.js", "code": "السطر الحقيقي", "limits": "ما لا يغطيه هذا التصميم" } ],
   "quiz": [ { "q": "السؤال؟", "options": [["خيار", "لماذا خطأ"], ["خيار", "لماذا صح"]], "answer": 1 } ],
   "oral": [ { "q": "سؤال اللجنة؟", "a": ["فقرة الجواب"], "followQ": "سؤال المتابعة؟", "followA": "جوابه" } ],
   "end": [ "ماذا يجب أن تقدر عليه قبل الدرس التالي." ]
 }
 ```
 
-- Section `id`: a short Latin word, unique in the lesson. `quiz`, `oral`, `end` and `terms` are taken.
-- `quiz`, `oral`, `end`, `terms` and `script` are optional. `answer` counts from 0.
+- Section `id`: a short Latin word, unique in the lesson. `design-qa`, `quiz`, `oral`, `end` and `terms` are taken.
+- `why`, `quiz`, `oral`, `end`, `terms` and `script` are optional. `answer` counts from 0.
+- `why`: design-decision questions, shown as their own section and added to the mock defense. Each needs `q`, `reason`, `how` and `limits`; `limits` is required on purpose. With `file` and `code`, the line is **checked** and gets its line number.
 - A "Terms" section is added automatically with every `[[term]]` the lesson used.
 
 ## Blocks
@@ -79,18 +81,19 @@ A block is a string (one paragraph) or an object with `"t"`.
 | `code` | `code`, optional `file` | plain code block. Checked when `file` is given |
 | `cmd` | `cmd` | a command with a copy button |
 | `seq` | `actors` (2 to 5), `msgs`: [{ "from", "to", "text", "kind" }] | sequence diagram. `from` and `to` are actor numbers from 0. `kind` is `"reply"` (dashed) or `"error"` (red). `from` equal to `to` draws a note on that actor |
-| `journey` | `nodes` (2 to 5): [["name", "detail"]], `scenarios`: { "name": [steps] }, optional `predict`: true | a packet moving between stations, step by step, one tab per scenario |
+| `journey` | `nodes` (2 to 5): [["name", "detail"]], `scenarios`: { "name": [steps] }, optional `predict`: true, optional `ask`: a question shown above it | a packet moving between stations, step by step, one tab per scenario |
 | `pick` | `items`: [["label", "title", content]], optional `prose`: true | list on one side, explanation on the other: folders, tables, screens. `content` is a string or a list of static blocks. Set `prose` when labels are words, not paths |
 | `match` | `options`, `items`: [["thing", "right option"]], optional `prompt` | the reader assigns each file or term to a layer or meaning |
 | `trace` | `cols`, `rows`, optional `given`: [column numbers], optional `intro` | a table the reader fills in before opening the answer. `given` columns are shown; the rest are inputs with the answer hidden |
 | `funcs` | `items`: [{ "name", "file", "sig", "job", "calls": [...], optional "layer", optional "by": [...] }] | function map: a list of functions; each shows its file and line, its definition line, its job, what it calls and what calls it. `sig` is the function's definition line and is **checked**; every name in `calls` must appear in that function's file. Callers are worked out from the other items' `calls`; use `by` for callers that are not functions in the list (a route line, a button). Write names in `calls` exactly as they appear in the code and as the `name` of the item they refer to, so the link works |
+| `parts` | `items`: [{ "name", "job", "to": [...], optional "file", "layer", "fails", "by": [...] }] | parts map: for each big part its job, who it sends to, who it receives from (worked out from the other items' `to`), and what can fail in it. `file` is a file or folder, **checked** that it exists. Use the names of the items in `to` so the links work |
 | `schema` | `tables`: [{ "name", "note", "cols": [["column", "type", "PK, FK, constraints", "table.column it points to"]] }], optional `file`, `rels`: [{ "from", "to", "kind", "text" }] | the stored data as cards: database tables, collections, or a data file with its fields, with keys and a table of relationships. With `file` (on the block or on one table) every table and column name is **checked** against the schema file |
 | `tryit` | `html`, optional `css`, `task`, `hint`, `htmlFile`, `cssFile` | edit HTML and CSS and see the result at once. With `htmlFile` or `cssFile` the starting code is **checked** against that file |
 | `rehearsal` | `slides`: [{ "title", "minutes", "say", "show" }] | presentation outline with a rehearsal timer |
 | `exam` | optional `extra`: [{ "lesson", "q", "a", "followQ", "followA" }] | mock defense from the `oral` questions of every earlier lesson, with self-grading and a weak-topic report. Put it in the last lesson |
 | `html` | `html` | raw HTML, only for a custom simulator |
 
-**Journey step:** `{ "at": 1, "packet": "POST /api/login", "title": "...", "text": "...", "code": "...", "file": "server/routes/auth.js", "shape": "{ email, password }", "error": true }`. Only `at` (the station number, from 0) and `title` are required. The packet travels from the previous step's station. `code` is checked against `file`. Start `file` with `!` to show code that is not literally in it, such as the HTTP request a route receives. With `"predict": true` the reader clicks the station they think comes next before each step; use it for the main request of the lesson.
+**Journey step:** `{ "at": 1, "packet": "POST /api/login", "title": "...", "text": "...", "code": "...", "file": "server/routes/auth.js", "shape": "{ email, password }", "error": true }`. Only `at` (the station number, from 0) and `title` are required. `effect` says what this step returns or changes, in one line. The packet travels from the previous step's station. `code` is checked against `file`. Start `file` with `!` to show code that is not literally in it, such as the HTTP request a route receives. With `"predict": true` the reader clicks the station they think comes next before each step; use it for the main request of the lesson.
 
 **Sequence diagram and journey together:** the `seq` block is the picture the student can draw on a board; the `journey` is the same request slowed down with the real lines. Use both for the main request.
 
@@ -137,6 +140,10 @@ Ideas that taught well:
 - No comments and no trailing commas.
 - If the build says a file is not valid JSON, it gives the position: fix that spot, do not rewrite the lesson.
 - When you can run code, writing the lesson with a short script that dumps JSON avoids escaping mistakes in long lessons.
+
+## The reference page
+
+Every build also writes a project reference page beside the lessons. It gathers every function, part, journey, why-question, oral question and term from the lessons that were written, with a search box and a link back to the lesson each one came from. You write nothing extra for it: what you put in `funcs`, `parts`, `journey`, `why` and `oral` is what it lists, so fill those in every lesson.
 
 ## The player (case C, no build)
 

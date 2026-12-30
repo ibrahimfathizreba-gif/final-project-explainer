@@ -9,8 +9,8 @@ for stream in (sys.stdout, sys.stderr):
     try: stream.reconfigure(encoding='utf-8', errors='replace')
     except Exception: pass
 
-TYPES = ['p', 'h', 'ul', 'tbl', 'key', 'warn', 'cx', 'free', 'code', 'cmd', 'html', 'journey', 'seq', 'pick', 'match', 'trace', 'tryit', 'schema', 'funcs', 'exam', 'rehearsal']
-RESERVED = ['quiz', 'oral', 'end', 'terms']
+TYPES = ['p', 'h', 'ul', 'tbl', 'key', 'warn', 'cx', 'free', 'code', 'cmd', 'html', 'journey', 'seq', 'pick', 'match', 'trace', 'tryit', 'schema', 'funcs', 'parts', 'exam', 'rehearsal']
+RESERVED = ['design-qa', 'quiz', 'oral', 'end', 'terms']
 CODE_KEYS = ['code', 'html', 'css', 'script', 'cmd', 'file', 'cssFile', 'htmlFile']
 SECRET_FILE = re.compile(r'(^|/)(\.env(?!\.example)[^/]*|[^/]*\.(pem|key|keystore|jks|p12)|id_rsa[^/]*|(service-?account|credentials)[^/]*\.json)$', re.I)
 # (pattern, group that holds the value, what to call it). The value itself is never printed.
@@ -281,6 +281,16 @@ def c_funcs(b, ctx):
                 if norm(c) not in info['T']:
                     flag(ctx, 'NOTIN %s :: a call to %s' % (f['file'], c))
 
+def c_parts(b, ctx):
+    if not isinstance(b.get('items'), list) or not b['items']:
+        return flag(ctx, 'parts needs "items": [{"name","job","to":[...]}]')
+    for p in b['items']:
+        if not isinstance(p, dict) or not isinstance(p.get('name'), str) or not p.get('job'):
+            flag(ctx, 'parts: every item needs "name" and "job"')
+            continue
+        if p.get('file'):
+            file_info(p['file'], ctx)
+
 def c_schema(b, ctx):
     if not isinstance(b.get('tables'), list) or not b['tables']:
         return flag(ctx, 'schema needs "tables": [{"name", "cols": [["column","type","PK, FK, constraints","table.column it points to"]]}]')
@@ -311,7 +321,7 @@ def c_rehearsal(b, ctx):
     if not ok:
         flag(ctx, 'rehearsal needs "slides": [{"title","minutes","say","show"}]')
 
-CHECK = {'cx': c_cx, 'free': c_free, 'code': c_code, 'tbl': c_tbl, 'journey': c_journey, 'seq': c_seq, 'pick': c_pick, 'match': c_match, 'trace': c_trace, 'tryit': c_tryit, 'funcs': c_funcs, 'schema': c_schema, 'exam': c_exam, 'rehearsal': c_rehearsal}
+CHECK = {'cx': c_cx, 'free': c_free, 'code': c_code, 'tbl': c_tbl, 'journey': c_journey, 'seq': c_seq, 'pick': c_pick, 'match': c_match, 'trace': c_trace, 'tryit': c_tryit, 'funcs': c_funcs, 'parts': c_parts, 'schema': c_schema, 'exam': c_exam, 'rehearsal': c_rehearsal}
 
 def walk(blocks, ctx):
     for b in arr(blocks):
@@ -347,6 +357,16 @@ def check_lesson(L, ctx):
     for i, o in enumerate(arr(L.get('oral'))):
         if not isinstance(o, dict) or not o.get('q') or not arr(o.get('a')):
             flag(ctx, 'oral %d: needs "q" and "a"' % (i + 1))
+    for i, w in enumerate(arr(L.get('why'))):
+        if not isinstance(w, dict) or not w.get('q') or not arr(w.get('reason')) or not arr(w.get('how')) or not arr(w.get('limits')):
+            flag(ctx, 'why %d: needs "q", "reason", "how" and "limits"' % (i + 1))
+            continue
+        if w.get('file'):
+            file_info(w['file'], ctx)
+            if w.get('code'):
+                n = check_code(w['file'], w['code'], 0, ctx)
+                if n: w['n'] = n
+                else: w.pop('n', None)
 
 def each_string(node, is_code, fn):
     """Calls fn(text, is_code) for every string in the lesson."""
@@ -416,6 +436,13 @@ def link(n):
 index_name = safe(UI['index']) + '.html'
 os.makedirs(out, exist_ok=True)
 bank, written, failed = [], set(), 0
+# Everything the reference page lists, gathered from the lessons that were written.
+def pick(o, keys):
+    return {k: o[k] for k in keys if o.get(k) is not None}
+
+REF = {'funcs': [], 'parts': [], 'flows': [], 'why': [], 'oral': []}
+ref_terms = dict(C.get('terms') or {})
+ref_name = safe(UI['ref']) + '.html'
 for n in range(1, len(names)):
     if not has(n):
         continue
@@ -436,11 +463,30 @@ for n in range(1, len(names)):
         say('lesson %d: NOT WRITTEN, %d problem(s)\n  %s' % (n, len(ctx['bad']), '\n  '.join(ctx['bad'])))
     else:
         D = {'n': n, 'title': L.get('title') or names[n], 'lead': L.get('lead'), 'lang': lang, 'dir': direction, 'ui': C.get('ui'), 'theme': C.get('theme'), 'terms': terms,
-             'course': C.get('title'), 'home': encode_uri(index_name), 'prev': link(n - 1), 'next': link(n + 1), 'sections': L['sections'], 'quiz': L.get('quiz'), 'oral': L.get('oral'),
+             'course': C.get('title'), 'home': encode_uri(index_name), 'ref': encode_uri(ref_name), 'prev': link(n - 1), 'next': link(n + 1), 'sections': L['sections'], 'why': L.get('why'), 'quiz': L.get('quiz'), 'oral': L.get('oral'),
              'end': L.get('end'), 'script': L.get('script'), 'names': names, 'bank': list(bank) if ctx['exam'] else None, 'checked': {'lines': ctx['checked']}}
         D = {k: v for k, v in D.items() if v is not None}
         write(out_name(n), page('%s %d: %s' % (UI['lesson'], n, names[n]), D))
         written.add(n)
+        here = {'href': encode_uri(out_name(n)), 'label': '%s %d: %s' % (UI['lesson'], n, names[n])}
+        for s in L['sections']:
+            for b in arr(s.get('blocks')):
+                if not isinstance(b, dict):
+                    continue
+                at = {'href': here['href'] + '#' + s['id'], 'label': here['label']}
+                if b.get('t') == 'funcs':
+                    for f in b['items']:
+                        item = pick(f, ['name', 'layer', 'file', 'n', 'job', 'calls']); item['at'] = at; REF['funcs'].append(item)
+                if b.get('t') == 'parts':
+                    for p in b['items']:
+                        item = pick(p, ['name', 'layer', 'file', 'job', 'to', 'fails']); item['at'] = at; REF['parts'].append(item)
+                if b.get('t') == 'journey':
+                    item = pick({'title': s.get('title'), 'ask': b.get('ask'), 'names': list(b['scenarios'].keys())}, ['title', 'ask', 'names']); item['at'] = at; REF['flows'].append(item)
+        for w in arr(L.get('why')):
+            item = pick(w, ['q', 'reason', 'how', 'limits', 'file']); item['at'] = {'href': here['href'] + '#design-qa', 'label': here['label']}; REF['why'].append(item)
+        for o in arr(L.get('oral')):
+            item = pick(o, ['q', 'a', 'followQ', 'followA']); item['at'] = {'href': here['href'] + '#oral', 'label': here['label']}; REF['oral'].append(item)
+        ref_terms.update(L.get('terms') or {})
         say('lesson %d: %d code lines checked, ok -> %s' % (n, ctx['checked'], out_name(n)))
     if isinstance(L, dict):
         for o in arr(L.get('oral')):
@@ -448,7 +494,14 @@ for n in range(1, len(names)):
                 item = {'lesson': n}
                 item.update(o)
                 bank.append(item)
-index = {'index': True, 'title': C.get('title') or UI['index'], 'lead': C.get('lead'), 'lang': lang, 'dir': direction, 'ui': C.get('ui'), 'theme': C.get('theme'),
+        for w in arr(L.get('why')):
+            if isinstance(w, dict) and w.get('q'):
+                bank.append({'lesson': n, 'q': w['q'], 'a': arr(w.get('reason')) + arr(w.get('how')), 'followQ': UI['whyLimitsQ'], 'followA': ' '.join(str(x) for x in arr(w.get('limits')))})
+if written:
+    R = {'ref': True, 'title': UI['ref'], 'course': C.get('title'), 'lang': lang, 'dir': direction, 'ui': C.get('ui'), 'theme': C.get('theme'), 'terms': ref_terms, 'home': encode_uri(index_name),
+         'funcs': REF['funcs'], 'parts': REF['parts'], 'flows': REF['flows'], 'why': REF['why'], 'oral': REF['oral']}
+    write(ref_name, page(UI['ref'], {k: v for k, v in R.items() if v is not None}))
+index = {'index': True, 'title': C.get('title') or UI['index'], 'lead': C.get('lead'), 'lang': lang, 'dir': direction, 'ui': C.get('ui'), 'theme': C.get('theme'), 'refHref': encode_uri(ref_name) if written else None,
          'lessons': [{'n': i + 1, 'name': names[i + 1], 'day': (l.get('day') if isinstance(l, dict) else '') or '', 'href': encode_uri(out_name(i + 1)) if (i + 1) in written else None} for i, l in enumerate(lessons)]}
 index = {k: v for k, v in index.items() if v is not None}
 write(index_name, page(C.get('title') or UI['index'], index))

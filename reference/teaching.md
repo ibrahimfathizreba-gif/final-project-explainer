@@ -16,6 +16,18 @@ For every hop from one part to the next, the lesson gives the student three answ
 
 Teach one request completely, then make the student trace a second one alone with a `trace` block. Explaining one request is recall; tracing a new one is understanding.
 
+Follow a real value where you can. "The reading 2020 becomes 32% on the screen" or "the row with id 7 gets `done` set to true" stays in memory; "the data is processed" does not. Use values from the project's own sample data or tests.
+
+### Why-questions
+
+Examiners ask why far more than what. For each design decision a lesson covers, write a `why` entry:
+
+- **The reason** that is true for this project. If the student or the tool that wrote the code chose nothing and it is simply how the framework does it, say that: "this is the framework's default, and it is the default because...". An invented reason falls apart at the first follow-up.
+- **How the code does it**, with the file and the real line.
+- **The limits**: what this choice does not cover, what breaks as the project grows, what was left out. Every decision has some. This part is required because it is what the examiner asks next.
+
+Three to five per lesson is enough. They go into the mock defense automatically, with "and what are the limits of this design?" as the follow-up.
+
 ## From the outside in
 
 The student did not write this code, so a line by line tour of every file is the slowest way to understand it and the fastest way to lose them. Work in three passes:
@@ -59,6 +71,7 @@ If the project has no layers at all (one file, or every screen reading and writi
 ### 1. Architecture and folders
 
 - The architecture in two lines, then a table: layer, folder, job. Use `tbl` with `files` so the folders are checked.
+- A `parts` block: each big part, its job, who it sends to, and what can fail in it. The page shows who it receives from.
 - A `seq` block with the layers as actors and one generic request.
 - A `pick` block: every top-level folder and important file, what is in it, which layer it belongs to. Include the folders students fear to open (`node_modules`, `vendor`, `migrations`, `build`) with one line on why they exist and that they are not edited.
 - Where everything is, as one table the student can keep open: every screen and its file, the back end entry point, the routes, the database schema and connection files, the config, the AI call. Then a `match` block: file to layer.
@@ -70,7 +83,7 @@ If the project has no layers at all (one file, or every screen reading and writi
 Choose the action the student will demo, usually signing in or the main "create" action. In a project with no network, an action is still a path: from the click or the menu choice, through the logic, to the data.
 
 - `seq` for the whole request, with real file or function names as actors.
-- `journey` with `"predict": true`: the success path with the real line of every hop, then one scenario per failure (wrong input, missing field, not logged in, server stopped).
+- `journey` with `"predict": true`, opened by an `ask` question the student can answer at the last step: the success path with the real line and the `effect` of every hop, then one scenario per failure (wrong input, missing field, not logged in, server stopped).
 - A `funcs` block: every function on this path and the ones beside it in the same files. For each: file, definition line, job in one sentence, what it calls. The page works out who calls it and lets the student click from caller to callee. Examiners point at a function and ask what it does and who calls it; this is where the student learns to answer.
 - `cx` blocks for each layer's file, in the order the request visits them.
 - `trace`: a second, simpler request the student fills in alone.

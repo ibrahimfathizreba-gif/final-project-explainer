@@ -58,10 +58,11 @@ Read the real code: where it starts, every screen, the logic, how and where data
 3. **Every screen**: its file, the code that drives it, what it calls, and the data behind it.
 4. **How the parts reach each other**: an HTTP API (base URL, the function every call goes through, the routes), or SDK calls to a hosted service, or direct function calls, or reading and writing files. Whatever this project uses, and how the signed-in user is known if there are accounts.
 5. **Where the data lives**: its structure (tables and columns, collections and fields, or the shape of a file), keys and relationships, what protects it (constraints, security rules, checks in the code), where the structure is defined, every read and write the code makes and which part makes it, how passwords are stored if there are any, and each difference from the design document.
-6. **Traceability**: each requirement in the analysis document to its use case, screen, code and data, marked done, partial, missing or stub.
-7. **AI feature, if any**: where it is called, exactly what is sent, what comes back, what happens when it fails, and whether it is real or a fixed reply.
-8. **Testing**: what tests exist and which pass. If there are none, prepare manual test cases the student can run and show.
-9. **How to run it** on this machine, with exact commands.
+6. **Design decisions**: every real choice in the code that an examiner could question (how passwords are kept, why a part exists, why the data has this shape, why this service): the reason, how the code does it, and its limits. Where nobody chose and the code only follows a default, write that down as it is.
+7. **Traceability**: each requirement in the analysis document to its use case, screen, code and data, marked done, partial, missing or stub.
+8. **AI feature, if any**: where it is called, exactly what is sent, what comes back, what happens when it fails, and whether it is real or a fixed reply.
+9. **Testing**: what tests exist and which pass. If there are none, prepare manual test cases the student can run and show.
+10. **How to run it** on this machine, with exact commands.
 
 Tell the student early what is unfinished, a stub, or different from the documents. Examiners find these; the lessons must teach an honest answer for each.
 
@@ -80,8 +81,8 @@ Propose the lessons with dates and wait for approval. The default shape is seven
 
 | # | Lesson | Must contain |
 |---|---|---|
-| 1 | Architecture and folders: where everything is | the parts and their jobs, every folder and what it belongs to, where the screens, the logic, the data files and the config are, document against code |
-| 2 | How the parts talk: one full action | a sequence diagram, a step by step journey with failures, the function map, the real line of each hop, then a second action the student traces alone |
+| 1 | Architecture and folders: where everything is | the parts map (who receives from whom and sends to whom), the parts and their jobs, every folder and what it belongs to, where the screens, the logic, the data files and the config are, document against code |
+| 2 | How the parts talk: one full action | a sequence diagram, a step by step journey that opens with a question and shows failures, the function map, the real line of each hop, why-questions, then a second action the student traces alone |
 | 3 | The data | its structure and why it is that way, what protects it, the reads and writes the code makes, a few to write by hand, the gaps |
 | 4 | How the parts reach each other | the API, the SDK calls or the file access this project uses, what travels, what can fail, how the user is known |
 | 5 | Screens and small edits | colour, text, one element, a new button, a button that does something |
@@ -102,7 +103,9 @@ What makes a lesson good:
 - **Core idea first**, in two lines, then the details.
 - **Every term they do not know, from zero**: what it is, why it exists, then where it is in their code. Mark every technical term `[[term]]` so its definition is one click away, including the ones you skip explaining.
 - **Real code in small pieces** from a named file, each piece with what it does and why it is there. The build confirms every line exists and adds its line number.
-- **A function map in every lesson that introduces code**: a `funcs` block with each function's place, job, what it calls and what calls it, so the student can follow the calls from the screen to the data and back.
+- **A function map in every lesson that introduces code**: a `funcs` block with each function's place, job, what it calls and what calls it, so the student can follow the calls from the screen to the data and back. Lesson 1 has the same for the big parts, in a `parts` block.
+- **A question to carry through each journey**: open the main journey with `ask`, a question the student can answer once they reach the last step, and give each step its `effect`: what comes back or what changes.
+- **Why, with its limits**: end each lesson's topic with `why` questions about the design decisions it covered. Each answer has the reason, how the student's code does it with the real line, and the limits to mention. A student who names the weak point before the examiner does is in a much stronger position.
 - **Every hop between parts answers three questions**: which line makes the call, why this work belongs in this part, what happens if it fails.
 - **Every action ends at the data**: show the read or write, where it lands, and what changes.
 - **Failures too**: where the action stops for wrong input, a missing field, no connection, a missing file.
@@ -130,7 +133,7 @@ node   scripts/test.js   <lessons> <folder for screenshots>     (Node 22 or newe
 
 ## 6. Hand over, then tutor
 
-Give the index page ("Start here"), what was checked and tested and what was not, and the gaps an examiner could find. Tell the student to open the lessons in a full browser (Chrome, Edge, Safari, Firefox): the file previews inside chat apps and file managers do not run them. Their progress and points are kept in that browser only.
+Give the index page ("Start here") and the project reference page the build makes from all lessons (every function, part, journey and question, with search: the page to keep open the night before). Say what was checked and tested and what was not, and the gaps an examiner could find. Tell the student to open the lessons in a full browser (Chrome, Edge, Safari, Firefox): the file previews inside chat apps and file managers do not run them. Their progress and points are kept in that browser only.
 
 After that the chat is for tutoring, and it matters as much as the lessons:
 

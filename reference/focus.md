@@ -21,7 +21,7 @@ How the points map to the default plan:
 
 | Point | Lesson | Blocks that carry it |
 |---|---|---|
-| 1 | 2, and again in every later lesson | `seq`, `journey` with `predict`, `funcs`, `cx` per layer, `trace` |
+| 1 | 1 for the parts, 2 for a full action, and again in every later lesson | `parts`, `seq`, `journey` with `predict`, `ask` and `effect`, `funcs`, `cx` per layer, `trace`, `why` |
 | 2 | 3, and the last step of every journey | `schema`, `tbl` of constraints, `cx` on the queries, `free` practice queries, `match` |
 | 3, 4 | 4 | `cx` on the API client and routes, `tbl` of endpoints, a second `journey` |
 | 5, 6 | 1, and a `funcs` block wherever code is introduced | `pick`, `tbl` with `files`, `match`, `funcs` |

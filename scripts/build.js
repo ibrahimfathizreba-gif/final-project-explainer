@@ -5,8 +5,8 @@
 'use strict';
 const fs = require('fs'), path = require('path');
 
-const TYPES = ['p', 'h', 'ul', 'tbl', 'key', 'warn', 'cx', 'free', 'code', 'cmd', 'html', 'journey', 'seq', 'pick', 'match', 'trace', 'tryit', 'schema', 'funcs', 'exam', 'rehearsal'];
-const RESERVED = ['quiz', 'oral', 'end', 'terms'];
+const TYPES = ['p', 'h', 'ul', 'tbl', 'key', 'warn', 'cx', 'free', 'code', 'cmd', 'html', 'journey', 'seq', 'pick', 'match', 'trace', 'tryit', 'schema', 'funcs', 'parts', 'exam', 'rehearsal'];
+const RESERVED = ['design-qa', 'quiz', 'oral', 'end', 'terms'];
 const CODE_KEYS = ['code', 'html', 'css', 'script', 'cmd', 'file', 'cssFile', 'htmlFile'];
 const SECRET_FILE = /(^|\/)(\.env(?!\.example)[^/]*|[^/]*\.(pem|key|keystore|jks|p12)|id_rsa[^/]*|(service-?account|credentials)[^/]*\.json)$/i;
 // [pattern, group that holds the value, what to call it]. The value itself is never printed.
@@ -166,6 +166,13 @@ const CHECK = {
       if (!info.err) for (const c of arr(f.calls)) { ctx.checked++; if (!info.T.includes(norm(c))) flag(ctx, `NOTIN ${f.file} :: a call to ${c}`); }
     }
   },
+  parts(b, ctx) {
+    if (!Array.isArray(b.items) || !b.items.length) return flag(ctx, 'parts needs "items": [{"name","job","to":[...]}]');
+    for (const p of b.items) {
+      if (!p || typeof p.name !== 'string' || !p.job) { flag(ctx, 'parts: every item needs "name" and "job"'); continue; }
+      if (p.file) fileInfo(p.file, ctx);
+    }
+  },
   schema(b, ctx) {
     if (!Array.isArray(b.tables) || !b.tables.length) return flag(ctx, 'schema needs "tables": [{"name", "cols": [["column","type","PK, FK, constraints","table.column it points to"]]}]');
     const names = b.tables.map(t => t && t.name);
@@ -201,6 +208,10 @@ function checkLesson(L, ctx) {
   walk(L.end, ctx);
   arr(L.quiz).forEach((q, i) => { if (!q || !q.q || !Array.isArray(q.options) || !isInt(q.answer, 0, q.options.length)) flag(ctx, `quiz ${i + 1}: needs "q", "options" and "answer" (the number of the right option, from 0)`); });
   arr(L.oral).forEach((o, i) => { if (!o || !o.q || !arr(o.a).length) flag(ctx, `oral ${i + 1}: needs "q" and "a"`); });
+  arr(L.why).forEach((w, i) => {
+    if (!w || !w.q || !arr(w.reason).length || !arr(w.how).length || !arr(w.limits).length) return flag(ctx, `why ${i + 1}: needs "q", "reason", "how" and "limits"`);
+    if (w.file) { fileInfo(w.file, ctx); if (w.code) { const n = checkCode(w.file, w.code, 0, ctx); if (n) w.n = n; else delete w.n; } }
+  });
 }
 // Calls fn(text, isCode) for every string in the lesson.
 function eachString(node, isCode, fn) {
@@ -236,6 +247,9 @@ const link = n => has(n) ? { href: encodeURI(outName(n)), label: `${UI.lesson} $
 
 fs.mkdirSync(out, { recursive: true });
 const bank = [], written = new Set();
+// Everything the reference page lists, gathered from the lessons that were written.
+const pick = (o, keys) => { const r = {}; for (const k of keys) if (o[k] != null) r[k] = o[k]; return r; };
+const REF = { funcs: [], parts: [], flows: [], why: [], oral: [] }, refTerms = Object.assign({}, C.terms), refName = safe(UI.ref) + '.html';
 let failed = 0;
 for (let n = 1; n < names.length; n++) {
   if (!has(n)) continue;
@@ -248,16 +262,33 @@ for (let n = 1; n < names.length; n++) {
     failed = 1;
     console.log(`lesson ${n}: NOT WRITTEN, ${ctx.bad.length} problem(s)\n  ` + ctx.bad.join('\n  '));
   } else {
-    const D = { n, title: L.title || names[n], lead: L.lead, lang, dir, ui: C.ui, theme: C.theme, terms, course: C.title, home: encodeURI(indexName), prev: link(n - 1), next: link(n + 1),
-      sections: L.sections, quiz: L.quiz, oral: L.oral, end: L.end, script: L.script, names, bank: ctx.exam ? bank.slice() : undefined, checked: { lines: ctx.checked } };
+    const D = { n, title: L.title || names[n], lead: L.lead, lang, dir, ui: C.ui, theme: C.theme, terms, course: C.title, home: encodeURI(indexName), ref: encodeURI(refName), prev: link(n - 1), next: link(n + 1),
+      sections: L.sections, why: L.why, quiz: L.quiz, oral: L.oral, end: L.end, script: L.script, names, bank: ctx.exam ? bank.slice() : undefined, checked: { lines: ctx.checked } };
     for (const k of Object.keys(D)) if (D[k] == null) delete D[k];
     fs.writeFileSync(path.join(out, outName(n)), page(`${UI.lesson} ${n}: ${names[n]}`, D));
     written.add(n);
+    const here = { href: encodeURI(outName(n)), label: `${UI.lesson} ${n}: ${names[n]}` };
+    for (const s of L.sections) for (const b of arr(s.blocks)) {
+      if (!b || typeof b !== 'object') continue;
+      const at = { href: here.href + '#' + s.id, label: here.label };
+      if (b.t === 'funcs') for (const f of b.items) REF.funcs.push(Object.assign(pick(f, ['name', 'layer', 'file', 'n', 'job', 'calls']), { at }));
+      if (b.t === 'parts') for (const p of b.items) REF.parts.push(Object.assign(pick(p, ['name', 'layer', 'file', 'job', 'to', 'fails']), { at }));
+      if (b.t === 'journey') REF.flows.push(Object.assign(pick({ title: s.title, ask: b.ask, names: Object.keys(b.scenarios) }, ['title', 'ask', 'names']), { at }));
+    }
+    arr(L.why).forEach(w => REF.why.push(Object.assign(pick(w, ['q', 'reason', 'how', 'limits', 'file']), { at: { href: here.href + '#design-qa', label: here.label } })));
+    arr(L.oral).forEach(o => REF.oral.push(Object.assign(pick(o, ['q', 'a', 'followQ', 'followA']), { at: { href: here.href + '#oral', label: here.label } })));
+    Object.assign(refTerms, L.terms);
     console.log(`lesson ${n}: ${ctx.checked} code lines checked, ok -> ${outName(n)}`);
   }
   if (L) arr(L.oral).forEach(o => { if (o && typeof o === 'object') bank.push(Object.assign({ lesson: n }, o)); });
+  if (L) arr(L.why).forEach(w => { if (w && typeof w === 'object' && w.q) bank.push({ lesson: n, q: w.q, a: arr(w.reason).concat(arr(w.how)), followQ: UI.whyLimitsQ, followA: arr(w.limits).join(' ') }); });
 }
-const index = { index: true, title: C.title || UI.index, lead: C.lead, lang, dir, ui: C.ui, theme: C.theme,
+if (written.size) {
+  const R = { ref: true, title: UI.ref, course: C.title, lang, dir, ui: C.ui, theme: C.theme, terms: refTerms, home: encodeURI(indexName), funcs: REF.funcs, parts: REF.parts, flows: REF.flows, why: REF.why, oral: REF.oral };
+  for (const k of Object.keys(R)) if (R[k] == null) delete R[k];
+  fs.writeFileSync(path.join(out, refName), page(UI.ref, R));
+}
+const index = { index: true, title: C.title || UI.index, lead: C.lead, lang, dir, ui: C.ui, theme: C.theme, refHref: written.size ? encodeURI(refName) : null,
   lessons: C.lessons.map((l, i) => ({ n: i + 1, name: names[i + 1], day: (l && l.day) || '', href: written.has(i + 1) ? encodeURI(outName(i + 1)) : null })) };
 for (const k of Object.keys(index)) if (index[k] == null) delete index[k];
 fs.writeFileSync(path.join(out, indexName), page(C.title || UI.index, index));

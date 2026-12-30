@@ -121,7 +121,8 @@
                 "title": "الطلب يصل للـ Route",
                 "text": "~app.js~ وجه كل ما يبدأ بـ ~/api/auth~ إلى هذا الملف، وهذا السطر يربط ~/login~ بدالة الـ Controller.",
                 "code": "router.post('/login', authController.login);",
-                "file": "server/routes/auth.js"
+                "file": "server/routes/auth.js",
+                "effect": "الطلب يدخل الدالة ~authController.login~."
               },
               {
                 "at": 2,
@@ -129,7 +130,8 @@
                 "title": "الـ Controller يتأكد من المدخلات",
                 "text": "يقرأ البريد وكلمة المرور من ~req.body~، ولو أحدهما ناقص يرد 400 ولا يكمل.",
                 "code": "const { email, password } = req.body;",
-                "file": "server/controllers/authController.js"
+                "file": "server/controllers/authController.js",
+                "effect": "لو حقل ناقص: رد 400 والطلب ينتهي هنا."
               },
               {
                 "at": 3,
@@ -153,7 +155,8 @@
                 "title": "الـ Model ينفذ الاستعلام",
                 "text": "علامة ~?~ يوضع مكانها البريد بأمان، وهذا يمنع SQL injection.",
                 "code": "db.get('SELECT id, email, password_hash FROM users WHERE email = ?', [email]);",
-                "file": "server/models/User.js"
+                "file": "server/models/User.js",
+                "effect": "يرجع صف واحد فيه ~id~ و~email~ و~password_hash~، أو لا شيء."
               },
               {
                 "at": 3,
@@ -161,7 +164,8 @@
                 "title": "الـ Service يقارن كلمة المرور",
                 "text": "القاعدة فيها [[hash]] فقط. ~bcrypt.compare~ يحسب hash للكلمة المكتوبة ويقارنه بالمخزن.",
                 "code": "const same = await bcrypt.compare(password, user.password_hash);",
-                "file": "server/services/authService.js"
+                "file": "server/services/authService.js",
+                "effect": "يرجع ~true~ أو ~false~. لا شيء يتغير في القاعدة."
               },
               {
                 "at": 3,
@@ -169,7 +173,8 @@
                 "title": "الـ Service يصنع الـ token",
                 "text": "يوقع [[JWT]] فيه رقم المستخدم، وصلاحيته ساعتان.",
                 "code": "return jwt.sign({ id: user.id }, process.env.JWT_SECRET, { expiresIn: '2h' });",
-                "file": "server/services/authService.js"
+                "file": "server/services/authService.js",
+                "effect": "يرجع token صالح لساعتين."
               },
               {
                 "at": 2,
@@ -178,7 +183,8 @@
                 "text": "[[status code]] هنا 200 لأنه الافتراضي في ~res.json~.",
                 "code": "res.json({ token });",
                 "file": "server/controllers/authController.js",
-                "shape": "{ token }"
+                "shape": "{ token }",
+                "effect": "الواجهة تستلم 200 ومعه ~{ token }~."
               },
               {
                 "at": 0,
@@ -186,7 +192,8 @@
                 "title": "الواجهة تحفظ الـ token وتفتح شاشة الكتب",
                 "text": "تحفظه في ~localStorage~ حتى ترسله مع الطلبات التالية.",
                 "code": "localStorage.setItem('token', data.token);\nshowBooks();",
-                "file": "client/js/login.js"
+                "file": "client/js/login.js",
+                "effect": "الـ token محفوظ في ~localStorage~، وشاشة الكتب تفتح."
               }
             ],
             "كلمة مرور خاطئة": [
@@ -286,7 +293,8 @@
                 "error": true
               }
             ]
-          }
+          },
+          "ask": "كيف يتأكد الخادم أن كلمة المرور صحيحة، وهو لا يخزنها أصلا؟"
         }
       ]
     },
@@ -610,5 +618,31 @@
   "end": [
     "لازم تقدر الآن ترسم الرسم الأول من ذاكرتك، وتقول عند كل سهم اسم الملف والدالة.",
     "الدرس التالي: قاعدة البيانات، جدولا جدولا."
+  ],
+  "why": [
+    {
+      "q": "لماذا تخزن hash لكلمة المرور وليس الكلمة نفسها؟",
+      "reason": "لو تسرب ملف القاعدة، كلمات المرور لا تنكشف، لأن الـ hash لا يرجع إلى الكلمة الأصلية.",
+      "how": "عند الدخول، ~bcrypt.compare~ تحسب hash للكلمة المكتوبة وتقارنه بالمخزن في العمود ~password_hash~.",
+      "file": "server/services/authService.js",
+      "code": "const same = await bcrypt.compare(password, user.password_hash);",
+      "limits": "لا يوجد حد لعدد محاولات الدخول، فيقدر أحد يجرب كلمات كثيرة. ولا يوجد شرط على طول كلمة المرور."
+    },
+    {
+      "q": "لماذا يرجع الخادم نفس الرسالة لو البريد غير موجود أو كلمة المرور خاطئة؟",
+      "reason": "حتى لا يعرف المهاجم أي البريدات مسجلة في النظام.",
+      "how": "الـ Service يرجع ~null~ في الحالتين، والـ Controller يرد 401 برسالة واحدة.",
+      "file": "server/controllers/authController.js",
+      "code": "return res.status(401).json({ message: 'البريد أو كلمة المرور غير صحيحة' });",
+      "limits": "المستخدم الذي أخطأ في كتابة بريده لا يعرف أن الخطأ في البريد."
+    },
+    {
+      "q": "لماذا تستعمل token بدل أن يرسل المستخدم كلمة المرور مع كل طلب؟",
+      "reason": "كلمة المرور ترسل مرة واحدة فقط. الـ token له وقت انتهاء، ولو سُرق تنتهي صلاحيته.",
+      "how": "~jwt.sign~ توقع token فيه رقم المستخدم، والواجهة ترسله في header اسمه ~Authorization~، و~requireLogin~ يتأكد من توقيعه.",
+      "file": "server/services/authService.js",
+      "code": "return jwt.sign({ id: user.id }, process.env.JWT_SECRET, { expiresIn: '2h' });",
+      "limits": "لا يوجد تسجيل خروج في الخادم: الـ token يبقى صالحا حتى ينتهي وقته. وهو محفوظ في ~localStorage~، فأي سكربت في الصفحة يقدر يقرأه."
+    }
   ]
 }
