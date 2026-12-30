@@ -1,0 +1,614 @@
+{
+  "title": "تخاطب الطبقات في تسجيل الدخول",
+  "lead": "نتبع طلبا واحدا من الضغط على زر «دخول» حتى قاعدة البيانات ونرجع. بعده تقدر تشرح أي طلب آخر بنفس الطريقة.",
+  "sections": [
+    {
+      "id": "big",
+      "nav": "الصورة الكاملة",
+      "title": "1. الطلب كله في رسم واحد",
+      "blocks": [
+        "هذا الرسم تقدر ترسمه للجنة على السبورة. كل سهم هو نداء من طبقة للتي بعدها، والسهم المتقطع هو الرد.",
+        {
+          "t": "seq",
+          "actors": [
+            "login.js",
+            "routes/auth.js",
+            "authController",
+            "authService",
+            "User (Model)"
+          ],
+          "msgs": [
+            {
+              "from": 0,
+              "to": 1,
+              "text": "POST /api/auth/login"
+            },
+            {
+              "from": 1,
+              "to": 2,
+              "text": "authController.login"
+            },
+            {
+              "from": 2,
+              "to": 2,
+              "text": "هل البريد وكلمة المرور موجودان؟"
+            },
+            {
+              "from": 2,
+              "to": 3,
+              "text": "authService.login(email, password)"
+            },
+            {
+              "from": 3,
+              "to": 4,
+              "text": "User.findByEmail(email)"
+            },
+            {
+              "from": 4,
+              "to": 3,
+              "text": "صف المستخدم أو لا شيء",
+              "kind": "reply"
+            },
+            {
+              "from": 3,
+              "to": 3,
+              "text": "bcrypt.compare"
+            },
+            {
+              "from": 3,
+              "to": 2,
+              "text": "token أو null",
+              "kind": "reply"
+            },
+            {
+              "from": 2,
+              "to": 0,
+              "text": "200 مع token، أو 401",
+              "kind": "reply"
+            }
+          ]
+        },
+        {
+          "t": "key",
+          "text": "في كل خطوة اسأل نفسك ثلاثة أسئلة: ما السطر الذي نادى الطبقة التالية؟ لماذا هذا الشغل في هذه الطبقة؟ ماذا يحدث لو فشلت؟"
+        }
+      ]
+    },
+    {
+      "id": "journey",
+      "nav": "الرحلة",
+      "title": "2. خطوة خطوة، مع حالات الفشل",
+      "blocks": [
+        "قبل كل خطوة خمّن: أي محطة تستلم الآن؟ اضغط عليها. بعدها جرب السيناريوهات الأخرى.",
+        {
+          "t": "journey",
+          "predict": true,
+          "nodes": [
+            [
+              "الواجهة",
+              "login.js"
+            ],
+            [
+              "Route",
+              "auth.js"
+            ],
+            [
+              "Controller",
+              "authController"
+            ],
+            [
+              "Service",
+              "authService"
+            ],
+            [
+              "Model",
+              "User.js"
+            ]
+          ],
+          "scenarios": {
+            "نجاح": [
+              {
+                "at": 0,
+                "title": "المستخدم يضغط «دخول»",
+                "text": "الواجهة تقرأ الحقلين وتنادي ~request~ الموجودة في ~api.js~.",
+                "code": "const data = await request('POST', '/auth/login', { email, password });",
+                "file": "client/js/login.js",
+                "shape": "{ email, password }"
+              },
+              {
+                "at": 1,
+                "packet": "POST /api/auth/login",
+                "title": "الطلب يصل للـ Route",
+                "text": "~app.js~ وجه كل ما يبدأ بـ ~/api/auth~ إلى هذا الملف، وهذا السطر يربط ~/login~ بدالة الـ Controller.",
+                "code": "router.post('/login', authController.login);",
+                "file": "server/routes/auth.js"
+              },
+              {
+                "at": 2,
+                "packet": "req.body",
+                "title": "الـ Controller يتأكد من المدخلات",
+                "text": "يقرأ البريد وكلمة المرور من ~req.body~، ولو أحدهما ناقص يرد 400 ولا يكمل.",
+                "code": "const { email, password } = req.body;",
+                "file": "server/controllers/authController.js"
+              },
+              {
+                "at": 3,
+                "packet": "email, password",
+                "title": "الـ Controller ينادي الـ Service",
+                "text": "التحقق من كلمة المرور منطق عمل، فمكانه الـ Service وليس الـ Controller.",
+                "code": "const token = await authService.login(email, password);",
+                "file": "server/controllers/authController.js"
+              },
+              {
+                "at": 4,
+                "packet": "email",
+                "title": "الـ Service يطلب المستخدم من الـ Model",
+                "text": "الـ Service لا يكتب SQL. يطلب من الـ Model أن يجيب المستخدم بهذا البريد.",
+                "code": "const user = await User.findByEmail(email);",
+                "file": "server/services/authService.js"
+              },
+              {
+                "at": 4,
+                "packet": "SELECT",
+                "title": "الـ Model ينفذ الاستعلام",
+                "text": "علامة ~?~ يوضع مكانها البريد بأمان، وهذا يمنع SQL injection.",
+                "code": "db.get('SELECT id, email, password_hash FROM users WHERE email = ?', [email]);",
+                "file": "server/models/User.js"
+              },
+              {
+                "at": 3,
+                "packet": "user",
+                "title": "الـ Service يقارن كلمة المرور",
+                "text": "القاعدة فيها [[hash]] فقط. ~bcrypt.compare~ يحسب hash للكلمة المكتوبة ويقارنه بالمخزن.",
+                "code": "const same = await bcrypt.compare(password, user.password_hash);",
+                "file": "server/services/authService.js"
+              },
+              {
+                "at": 3,
+                "packet": "JWT",
+                "title": "الـ Service يصنع الـ token",
+                "text": "يوقع [[JWT]] فيه رقم المستخدم، وصلاحيته ساعتان.",
+                "code": "return jwt.sign({ id: user.id }, process.env.JWT_SECRET, { expiresIn: '2h' });",
+                "file": "server/services/authService.js"
+              },
+              {
+                "at": 2,
+                "packet": "token",
+                "title": "الـ Controller يرجع الرد",
+                "text": "[[status code]] هنا 200 لأنه الافتراضي في ~res.json~.",
+                "code": "res.json({ token });",
+                "file": "server/controllers/authController.js",
+                "shape": "{ token }"
+              },
+              {
+                "at": 0,
+                "packet": "200 { token }",
+                "title": "الواجهة تحفظ الـ token وتفتح شاشة الكتب",
+                "text": "تحفظه في ~localStorage~ حتى ترسله مع الطلبات التالية.",
+                "code": "localStorage.setItem('token', data.token);\nshowBooks();",
+                "file": "client/js/login.js"
+              }
+            ],
+            "كلمة مرور خاطئة": [
+              {
+                "at": 0,
+                "title": "المستخدم يضغط «دخول»",
+                "text": "نفس البداية.",
+                "shape": "{ email, password }"
+              },
+              {
+                "at": 1,
+                "packet": "POST /api/auth/login",
+                "title": "الـ Route",
+                "text": "نفس الطريق."
+              },
+              {
+                "at": 2,
+                "packet": "req.body",
+                "title": "الـ Controller",
+                "text": "الحقلان موجودان، فيكمل."
+              },
+              {
+                "at": 3,
+                "packet": "email, password",
+                "title": "الـ Service",
+                "text": "يجيب المستخدم من الـ Model ثم يقارن."
+              },
+              {
+                "at": 3,
+                "packet": "null",
+                "title": "المقارنة تفشل",
+                "text": "الـ Service يرجع ~null~. لاحظ: نفس النتيجة لو البريد غير موجود، حتى لا نكشف أي البريدات مسجلة.",
+                "code": "if (!same) return null;",
+                "file": "server/services/authService.js",
+                "error": true
+              },
+              {
+                "at": 2,
+                "packet": "401",
+                "title": "الـ Controller يرد 401",
+                "text": "الـ Controller هو الذي يحول ~null~ إلى status code ورسالة.",
+                "code": "return res.status(401).json({ message: 'البريد أو كلمة المرور غير صحيحة' });",
+                "file": "server/controllers/authController.js",
+                "error": true
+              },
+              {
+                "at": 0,
+                "packet": "401",
+                "title": "الواجهة تعرض الرسالة",
+                "text": "~request~ في ~api.js~ ترمي خطأ لأن ~res.ok~ ليست true، و~login.js~ يمسكه ويعرض الرسالة.",
+                "code": "document.getElementById('login-error').textContent = err.message;",
+                "file": "client/js/login.js",
+                "error": true
+              }
+            ],
+            "حقل فارغ": [
+              {
+                "at": 0,
+                "title": "المستخدم يضغط «دخول» بلا كلمة مرور",
+                "text": "الواجهة لا تتأكد من الحقول، فترسل الطلب كما هو.",
+                "shape": "{ email, password: '' }"
+              },
+              {
+                "at": 1,
+                "packet": "POST /api/auth/login",
+                "title": "الـ Route",
+                "text": "نفس الطريق."
+              },
+              {
+                "at": 2,
+                "packet": "400",
+                "title": "الـ Controller يوقف الطلب",
+                "text": "الطلب لا يصل للـ Service ولا للقاعدة.",
+                "code": "if (!email || !password) {\n  return res.status(400).json({ message: 'اكتب البريد وكلمة المرور' });",
+                "file": "server/controllers/authController.js",
+                "error": true
+              },
+              {
+                "at": 0,
+                "packet": "400",
+                "title": "الواجهة تعرض الرسالة",
+                "text": "نفس مكان عرض الخطأ.",
+                "error": true
+              }
+            ],
+            "الخادم متوقف": [
+              {
+                "at": 0,
+                "title": "المستخدم يضغط «دخول»",
+                "text": "الواجهة تنادي ~fetch~."
+              },
+              {
+                "at": 1,
+                "packet": "POST /api/auth/login",
+                "title": "لا أحد يرد",
+                "text": "~fetch~ ترمي خطأ شبكة. ~login.js~ يمسكه بنفس ~catch~ ويعرض نص الخطأ من المتصفح، وهو نص إنجليزي غير مفهوم للمستخدم. هذه نقطة ضعف تقدر تذكرها.",
+                "error": true
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "funcs",
+      "nav": "خريطة الدوال",
+      "title": "3. الدوال: أين كل واحدة، وماذا تفعل، ومن تنادي",
+      "blocks": [
+        "هذه كل الدوال التي كتبها المشروع. اضغط على دالة لترى ملفها وسطرها ووظيفتها. الأسماء الملونة في «تنادي» و«يناديها» تنقلك للدالة نفسها، فتمشي مع النداءات من الواجهة حتى القاعدة.",
+        {
+          "t": "funcs",
+          "items": [
+            {
+              "name": "request",
+              "layer": "الواجهة",
+              "file": "client/js/api.js",
+              "sig": "async function request(method, path, body) {",
+              "job": "الدالة الوحيدة في الواجهة التي تكلم الخادم. تضيف العنوان الأساسي والـ token، ترسل الطلب، وترجع الـ JSON أو ترمي خطأ برسالة الخادم.",
+              "calls": [
+                "fetch"
+              ],
+              "by": [
+                "login.js عند الضغط على «دخول»",
+                "books.js عند الضغط على «اسأل»"
+              ]
+            },
+            {
+              "name": "showBooks",
+              "layer": "الواجهة",
+              "file": "client/js/books.js",
+              "sig": "async function showBooks() {",
+              "job": "تخفي شاشة الدخول وتظهر شاشة الكتب، ثم تطلب قائمة الكتب وترسمها في الصفحة.",
+              "calls": [
+                "request"
+              ],
+              "by": [
+                "login.js بعد نجاح الدخول"
+              ]
+            },
+            {
+              "name": "requireLogin",
+              "layer": "middleware",
+              "file": "server/middleware/requireLogin.js",
+              "sig": "module.exports = (req, res, next) => {",
+              "job": "تتأكد من الـ token قبل أي طلب للكتب. لو صحيح تمرر الطلب، ولو لا ترد 401.",
+              "calls": [
+                "jwt.verify",
+                "next"
+              ],
+              "by": [
+                "routes/books.js قبل كل route"
+              ]
+            },
+            {
+              "name": "authController.login",
+              "layer": "Controller",
+              "file": "server/controllers/authController.js",
+              "sig": "exports.login = async (req, res) => {",
+              "job": "تستقبل طلب الدخول، تتأكد أن البريد وكلمة المرور موجودان، تنادي الـ Service، وتحول نتيجته إلى 200 أو 401.",
+              "calls": [
+                "authService.login"
+              ],
+              "by": [
+                "routes/auth.js عند POST /login"
+              ]
+            },
+            {
+              "name": "authService.login",
+              "layer": "Service",
+              "file": "server/services/authService.js",
+              "sig": "exports.login = async (email, password) => {",
+              "job": "منطق تسجيل الدخول: تجيب المستخدم، تقارن كلمة المرور بالـ hash، وترجع JWT أو null.",
+              "calls": [
+                "User.findByEmail",
+                "bcrypt.compare",
+                "jwt.sign"
+              ]
+            },
+            {
+              "name": "User.findByEmail",
+              "layer": "Model",
+              "file": "server/models/User.js",
+              "sig": "exports.findByEmail = (email) =>",
+              "job": "استعلام واحد: ترجع صف المستخدم صاحب هذا البريد، أو لا شيء.",
+              "calls": [
+                "db.get"
+              ]
+            },
+            {
+              "name": "bookController.list",
+              "layer": "Controller",
+              "file": "server/controllers/bookController.js",
+              "sig": "exports.list = async (req, res) => {",
+              "job": "ترجع كل الكتب في JSON. تنادي الـ Model مباشرة بلا Service.",
+              "calls": [
+                "Book.all"
+              ],
+              "by": [
+                "routes/books.js عند GET /"
+              ]
+            },
+            {
+              "name": "bookController.ask",
+              "layer": "Controller",
+              "file": "server/controllers/bookController.js",
+              "sig": "exports.ask = async (req, res) => {",
+              "job": "تأخذ سؤال المستخدم، تجيب الكتب، وتعطي الاثنين لخدمة الذكاء الاصطناعي، ثم ترجع الجواب.",
+              "calls": [
+                "Book.all",
+                "aiService.answer"
+              ],
+              "by": [
+                "routes/books.js عند POST /ask"
+              ]
+            },
+            {
+              "name": "aiService.answer",
+              "layer": "Service",
+              "file": "server/services/aiService.js",
+              "sig": "exports.answer = async (question, books) => {",
+              "job": "تبني الـ prompt من عناوين الكتب والسؤال، ترسله للخدمة الخارجية، وترجع النص. لو فشل الإرسال ترجع رسالة ثابتة.",
+              "calls": [
+                "fetch"
+              ]
+            },
+            {
+              "name": "Book.all",
+              "layer": "Model",
+              "file": "server/models/Book.js",
+              "sig": "exports.all = () => db.all(",
+              "job": "استعلام واحد: ترجع كل الكتب مرتبة بالعنوان.",
+              "calls": [
+                "db.all"
+              ]
+            }
+          ]
+        },
+        {
+          "t": "key",
+          "text": "سؤال اللجنة المتوقع: «هذه الدالة من يناديها؟». الجواب دائما من ملف آخر في الطبقة التي فوقها. لو لقيت دالة لا يناديها أحد، فهي كود غير مستعمل، وقلها بصراحة."
+        }
+      ]
+    },
+    {
+      "id": "link",
+      "nav": "ربط الواجهة بالخادم",
+      "title": "4. أين يرتبط الـ Frontend بالـ Backend؟",
+      "blocks": [
+        "الربط كله في ملف واحد في الواجهة. كل شاشة تنادي ~request~، و~request~ هي الوحيدة التي تعرف عنوان الخادم.",
+        {
+          "t": "cx",
+          "file": "client/js/api.js",
+          "lines": [
+            [
+              "const BASE_URL = 'http://localhost:3000/api';",
+              "عنوان الخادم. لو تغير المنفذ أو رفعت المشروع على استضافة، هذا السطر الوحيد الذي يتغير."
+            ],
+            [
+              "const res = await fetch(BASE_URL + path, {",
+              "[[fetch]] ترسل الطلب. العنوان الكامل هو ~BASE_URL~ مع المسار، مثل ~/auth/login~."
+            ],
+            [
+              "'Authorization': token ? 'Bearer ' + token : ''",
+              "لو المستخدم مسجل دخوله، الـ [[token]] يرسل في هذا الـ header مع كل طلب."
+            ],
+            [
+              "body: body ? JSON.stringify(body) : undefined",
+              "البيانات تتحول إلى نص [[JSON]] قبل الإرسال."
+            ],
+            [
+              "if (!res.ok) throw new Error(data.message);",
+              "أي [[status code]] خارج 200 إلى 299 يتحول إلى خطأ فيه رسالة الخادم."
+            ]
+          ]
+        },
+        "في الخادم، هذا الـ [[middleware]] يقرأ نفس الـ header ويتأكد منه قبل أي طلب للكتب:",
+        {
+          "t": "cx",
+          "file": "server/middleware/requireLogin.js",
+          "lines": [
+            [
+              "const token = header.replace('Bearer ', '');",
+              "يأخذ الـ token من الـ header."
+            ],
+            [
+              "req.user = jwt.verify(token, process.env.JWT_SECRET);\nnext();",
+              "لو التوقيع صحيح والوقت لم ينته، يكمل الطلب إلى الـ Controller. ~next()~ هي التي تنقله."
+            ],
+            [
+              "res.status(401).json({ message: 'سجل الدخول أولا' });",
+              "لو الـ token ناقص أو منته، الطلب يقف هنا ولا يصل للـ Controller."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "trace",
+      "nav": "تتبع بنفسك",
+      "title": "5. دورك: تتبع طلب عرض الكتب",
+      "blocks": [
+        {
+          "t": "trace",
+          "intro": "شاشة الكتب ترسل ~GET /api/books~. افتح الملفات واكتب في كل خانة، ثم قارن مع الحل. لا تفتح الحل قبل أن تحاول.",
+          "cols": [
+            "الطبقة",
+            "الملف",
+            "ماذا تستقبل",
+            "ماذا ترسل للتالية"
+          ],
+          "given": [
+            0
+          ],
+          "rows": [
+            [
+              "الواجهة",
+              "~client/js/books.js~",
+              "فتح الشاشة بعد الدخول",
+              "~GET /api/books~ مع الـ token"
+            ],
+            [
+              "Route",
+              "~server/routes/books.js~",
+              "الطلب",
+              "يمرره على ~requireLogin~ ثم ~bookController.list~"
+            ],
+            [
+              "middleware",
+              "~server/middleware/requireLogin.js~",
+              "الـ header ~Authorization~",
+              "~next()~ أو 401"
+            ],
+            [
+              "Controller",
+              "~server/controllers/bookController.js~",
+              "الطلب بعد التحقق",
+              "ينادي ~Book.all()~ مباشرة"
+            ],
+            [
+              "Model",
+              "~server/models/Book.js~",
+              "لا شيء",
+              "استعلام ~SELECT~ ويرجع الصفوف"
+            ]
+          ]
+        },
+        {
+          "t": "warn",
+          "text": "هل لاحظت؟ لا توجد خطوة Service هنا. هذا هو تخطي الطبقة الذي ذكرناه في الدرس 1."
+        }
+      ]
+    }
+  ],
+  "quiz": [
+    {
+      "q": "مستخدم يكتب بريدا وكلمة مرور صحيحين ويظهر له «سجل الدخول أولا» في شاشة الكتب. من أي ملف تبدأ البحث؟",
+      "options": [
+        [
+          "~server/models/User.js~",
+          "الرسالة ليست من تسجيل الدخول. تسجيل الدخول نجح، والمشكلة في الطلب الذي بعده."
+        ],
+        [
+          "~client/js/api.js~ و~server/middleware/requireLogin.js~",
+          "الرسالة تأتي من ~requireLogin.js~، ومعناها أن الـ token لم يصل أو لم يقبل. تتأكد أولا أن ~api.js~ يرسل الـ header، ثم أن ~JWT_SECRET~ هو نفسه عند التوقيع والتحقق."
+        ],
+        [
+          "~client/css/style.css~",
+          "ملف CSS يغير الشكل فقط، ولا علاقة له بالرسائل."
+        ]
+      ],
+      "answer": 1
+    },
+    {
+      "q": "تريد أن يرد الخادم 403 لو الحساب موقوف. أي ملفات تتغير؟",
+      "options": [
+        [
+          "~authController.js~ فقط",
+          "الـ Controller لا يعرف حالة الحساب. المعلومة في القاعدة ويجيبها الـ Model."
+        ],
+        [
+          "~User.js~ و~authService.js~ و~authController.js~",
+          "الـ Model يرجع عمود الحالة، الـ Service يقرر أن الحساب موقوف، والـ Controller يحول القرار إلى 403. ثلاث طبقات، وكل واحدة تعمل الجزء الذي يخصها."
+        ],
+        [
+          "~routes/auth.js~ فقط",
+          "الـ Route يربط العنوان بالدالة ولا يقرر شيئا."
+        ]
+      ],
+      "answer": 1
+    }
+  ],
+  "oral": [
+    {
+      "q": "اشرح ماذا يحدث من لحظة الضغط على «دخول» حتى تظهر شاشة الكتب.",
+      "a": [
+        "~login.js~ يقرأ الحقلين وينادي ~request~ في ~api.js~، وهي ترسل ~POST /api/auth/login~ بـ fetch.",
+        "في الخادم، ~app.js~ يوجه الطلب إلى ~routes/auth.js~، والـ Route ينادي ~authController.login~. الـ Controller يتأكد أن الحقلين موجودان ثم ينادي ~authService.login~.",
+        "الـ Service يطلب المستخدم من ~User.findByEmail~، يقارن كلمة المرور بـ bcrypt، ويوقع JWT. الـ Controller يرجعه في JSON، والواجهة تحفظه وتفتح شاشة الكتب."
+      ],
+      "followQ": "لماذا المقارنة في الـ Service وليست في الـ Controller؟",
+      "followA": "لأنها منطق عمل. الـ Controller مسؤول عن الـ request والـ response فقط، ولو احتجنا نفس التحقق من مكان آخر نستعمل نفس الـ Service."
+    },
+    {
+      "q": "كيف يعرف الخادم أن الطلب من مستخدم مسجل؟",
+      "a": [
+        "الواجهة ترسل الـ token في header اسمه ~Authorization~ مع كل طلب. ~requireLogin.js~ يتأكد من توقيعه بـ ~jwt.verify~ قبل أن يصل الطلب للـ Controller."
+      ],
+      "followQ": "وماذا لو انتهت صلاحية الـ token؟",
+      "followA": "~jwt.verify~ ترمي خطأ، والـ middleware يرد 401 برسالة «سجل الدخول أولا». الواجهة تعرض الرسالة ولا ترجع المستخدم لشاشة الدخول تلقائيا، وهذه نقطة تحسين."
+    },
+    {
+      "q": "من ينادي الدالة ~authService.login~، وماذا تنادي هي؟",
+      "a": [
+        "يناديها ~authController.login~ في ~server/controllers/authController.js~، بعد أن يتأكد أن الحقلين موجودان.",
+        "وهي تنادي ~User.findByEmail~ لتجيب المستخدم، ثم ~bcrypt.compare~ للمقارنة، ثم ~jwt.sign~ لتصنع الـ token."
+      ],
+      "followQ": "وهل تناديها دالة أخرى غير الـ Controller؟",
+      "followA": "لا. في المشروع كله نداء واحد لها. أتأكد بالبحث عن اسمها في كل الملفات."
+    }
+  ],
+  "end": [
+    "لازم تقدر الآن ترسم الرسم الأول من ذاكرتك، وتقول عند كل سهم اسم الملف والدالة.",
+    "الدرس التالي: قاعدة البيانات، جدولا جدولا."
+  ]
+}

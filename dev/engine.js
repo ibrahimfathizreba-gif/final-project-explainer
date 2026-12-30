@@ -1,0 +1,487 @@
+/* explain-project lesson engine.
+   Renders window.LESSON: a lesson, the index page, or (when it is null) the player that loads lesson .json files.
+   Edit this file, then run: node dev/make-template.js */
+(function () {
+'use strict';
+const LABELS = /*__UI__*/{};
+
+// Helpers. The same five are passed to a lesson's own "script".
+const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const $ = id => document.getElementById(id);
+const all = (sel, root) => [...(root || document).querySelectorAll(sel)];
+const mk = (tag, html, cls) => { const e = document.createElement(tag); if (html != null) e.innerHTML = html; if (cls) e.className = cls; return e; };
+const press = (list, n) => list.forEach((b, i) => b.setAttribute('aria-pressed', i == n));
+const arr = x => x == null ? [] : Array.isArray(x) ? x : [x];
+
+let UI = {}, TERMS = {}, USED = new Set(), REG = [], CUR = {}, DIR = 'rtl';
+const put = v => REG.push(v) - 1;
+
+// Inline markup in prose: ~code~, **bold**, [[term]]. Everything else is escaped.
+const mdPlain = s => esc(s).replace(/~([^~]+)~/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
+const md = s => mdPlain(s).replace(/\[\[([^\]]+)\]\]/g, (m, t) => {
+  const key = t.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
+  if (TERMS[key] == null) return m;
+  USED.add(key);
+  return `<button type="button" class="term" data-t="${t}">${t}</button>`;
+});
+// Light syntax colouring for any language: comments, strings, numbers, keywords, function calls.
+const KW = /^(?:const|let|var|function|return|if|else|for|while|switch|case|break|continue|async|await|new|class|extends|import|from|export|default|require|try|catch|finally|throw|public|private|protected|static|void|def|elif|foreach|raise|except|with|as|in|is|not|and|or|pass|lambda|None|True|False|of|typeof|instanceof|namespace|true|false|null|this|SELECT|FROM|WHERE|JOIN|LEFT|RIGHT|INNER|ON|ORDER|BY|GROUP|HAVING|INSERT|INTO|VALUES|UPDATE|SET|DELETE|CREATE|TABLE|ALTER|ADD|COLUMN|NOT|NULL|PRIMARY|KEY|FOREIGN|REFERENCES|UNIQUE|DEFAULT|AND|OR|AS|IF|EXISTS|Dim|Sub|End|Then)$/;
+function hl(src) {
+  src = String(src == null ? '' : src);
+  const re = /((?<![:\w])\/\/[^\n]*|\/\*[\s\S]*?\*\/)|('(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|`(?:\\.|[^`\\])*`)|(\b\d+(?:\.\d+)?\b)|([A-Za-z_$][\w$]*)/g;
+  let out = '', last = 0, m;
+  while ((m = re.exec(src))) {
+    const t = m[0], c = m[1] ? 'cm' : m[2] ? 'st' : m[3] ? 'nu' : KW.test(t) ? 'kw' : src[re.lastIndex] == '(' ? 'fn' : '';
+    out += esc(src.slice(last, m.index)) + (c ? `<i class="${c}">${esc(t)}</i>` : esc(t));
+    last = re.lastIndex;
+  }
+  return out + esc(src.slice(last));
+}
+const paras = x => arr(x).map(t => `<p>${md(t)}</p>`).join('');
+const lineNo = n => n ? `<span class="no">${UI.line} ${n}</span>` : '';
+const codeBox = (c, n) => `<div class="code">${lineNo(n)}<pre class="k">${hl(c)}</pre></div>`;
+const codeBlock = (title, lines) => `<div class="cx"><div class="file">${esc(title)}</div>${arr(lines).map(l =>
+  `<div class="ln">${codeBox(l[0], l[2])}${l[1] ? `<p>${md(l[1])}</p>` : ''}</div>`).join('')}</div>`;
+const table = (head, rows, files) => `<div class="tw"><table><tr>${arr(head).map(x => `<th>${md(x)}</th>`).join('')}</tr>${arr(rows).map(r =>
+  `<tr>${arr(r).map((c, i) => `<td>${arr(files).includes(i) ? `<code>${esc(c)}</code>` : md(c)}</td>`).join('')}</tr>`).join('')}</table></div>`;
+
+// ---------- blocks: each returns HTML ----------
+const B = {
+  p: b => paras(b.text),
+  h: b => `<h3>${md(b.text)}</h3>`,
+  ul: b => `<ul class="why">${arr(b.items).map(x => `<li>${md(x)}</li>`).join('')}</ul>`,
+  tbl: b => table(b.head, b.rows, b.files),
+  key: b => `<div class="key">${paras(b.text)}</div>`,
+  warn: b => `<div class="note">${md(arr(b.text).join(' '))}</div>`,
+  cx: b => codeBlock(b.file, b.lines),
+  free: b => codeBlock(b.title || '', b.lines),
+  code: b => `${codeBox(b.code)}${b.file ? `<p><code>${esc(b.file)}</code>${b.n ? ' ' + lineNo(b.n) : ''}</p>` : ''}`,
+  cmd: b => `<div class="cmd"><pre>${esc(b.cmd)}</pre><button type="button">${UI.copy}</button></div>`,
+  html: b => b.html || '',
+
+  journey: b => {
+    const sc = {};
+    Object.keys(b.scenarios || {}).forEach(k => sc[k] = b.scenarios[k].map(s => ({
+      at: s.at, p: s.packet, t: md(s.title || ''), d: md(s.text || ''), c: s.code, f: s.file, n: s.n, s: s.shape && md(s.shape), bad: !!s.error })));
+    return `<div class="panel j" data-k="${put({ nodes: b.nodes, sc, predict: !!b.predict })}"></div>`;
+  },
+
+  // Sequence diagram, drawn with a grid so it follows the page direction.
+  seq: b => {
+    const A = arr(b.actors), n = A.length, cols = `grid-template-columns:repeat(${n},minmax(0,1fr))`;
+    const lives = A.map((a, i) => `<i class="life" style="inset-inline-start:calc(${i + .5} * 100% / ${n})"></i>`).join('');
+    const msgs = arr(b.msgs).map((m, i) => {
+      const lo = Math.min(m.from, m.to), hi = Math.max(m.from, m.to), span = hi - lo + 1;
+      const cls = m.from == m.to ? 'self' : m.from < m.to ? 'fw' : 'bk';
+      return `<div class="m ${cls}${m.kind ? ' ' + esc(m.kind) : ''}" style="grid-column:${lo + 1}/${hi + 2};grid-row:${i + 1};${span > 1 ? `margin-inline:calc(50% / ${span})` : ''}"><span class="lb"><b>${i + 1}</b> ${md(m.text || '')}</span>${cls == 'self' ? '' : '<i class="ar"></i>'}</div>`;
+    }).join('');
+    return `<div class="tw sq"><div class="seq" style="min-width:${n * 150}px"><div class="actors" style="${cols}">${A.map(a => `<div class="actor">${mdPlain(a)}</div>`).join('')}</div><div class="msgs" style="${cols}">${lives}${msgs}</div></div></div>`;
+  },
+
+  // List on one side, explanation on the other. Item content is static blocks or one string.
+  pick: b => `<div class="pick" data-k="${put(arr(b.items).map(x => [x[0], md(x[1] || ''), typeof x[2] == 'string' ? paras(x[2]) : blocks(x[2])]))}"><div class="tree${b.prose ? ' txt' : ''}"></div><div class="panel info" aria-live="polite"></div></div>`,
+
+  // Match each item (a file, a term) to one of the options (a layer, a meaning).
+  match: b => {
+    const items = arr(b.items), order = items.map((x, i) => i).sort(() => Math.random() - .5);
+    return `${b.prompt ? paras(b.prompt) : ''}<div class="mt">${order.map(i => `<div class="mrow" data-a="${esc(items[i][1])}"><code>${esc(items[i][0])}</code><div class="row">${arr(b.options).map(o => `<button type="button" data-o="${esc(o)}">${esc(o)}</button>`).join('')}</div></div>`).join('')}<p class="res" aria-live="polite"></p></div>`;
+  },
+
+  // A table the reader fills in before seeing the answer: trace a request on your own.
+  trace: b => {
+    const cols = arr(b.cols), G = arr(b.given);
+    return `${b.intro ? paras(b.intro) : ''}<div class="trace"><div class="tw"><table><tr><th>#</th>${cols.map(c => `<th>${md(c)}</th>`).join('')}<th></th></tr>${arr(b.rows).map((r, i) =>
+      `<tr><td>${i + 1}</td>${arr(r).map((c, j) => `<td>${G.includes(j) ? md(c) : `<input type="text" aria-label="${esc(cols[j])}"><div class="sol" hidden>${md(c)}</div>`}</td>`).join('')}<td><button type="button" class="one">${UI.solve}</button></td></tr>`).join('')}</table></div><div class="row"><button type="button" class="allb">${UI.solveAll}</button></div></div>`;
+  },
+
+  // Edit a small piece of HTML and CSS and see the result at once.
+  tryit: b => {
+    const src = f => f ? ` <code>${esc(f)}</code>` : '';
+    return `<div class="try" data-k="${put({ html: b.html || '', css: b.css || '' })}">${b.task ? `<div class="key"><p><b>${UI.task}</b> ${md(b.task)}</p></div>` : ''}<div class="two"><div class="panel">${b.css != null ? `<label class="f">CSS${src(b.cssFile)}<textarea class="tc" spellcheck="false"></textarea></label>` : ''}<label class="f">HTML${src(b.htmlFile)}<textarea class="th" spellcheck="false"></textarea></label><div class="row"><button type="button" class="rs">${UI.restore}</button></div></div><div class="panel"><b>${UI.result}</b><iframe class="out" sandbox="" title="${UI.result}"></iframe>${b.hint ? `<details><summary>${UI.hint}</summary>${paras(b.hint)}</details>` : ''}</div></div></div>`;
+  },
+
+  // Function map: where each function is, what it does, what it calls and what calls it.
+  funcs: b => {
+    const items = arr(b.items), names = items.map(f => f.name);
+    const chip = n => names.includes(n) ? `<button type="button" class="chip" data-f="${esc(n)}">${esc(n)}</button>` : `<span class="chip">${esc(n)}</span>`;
+    const data = items.map(f => {
+      const callers = items.filter(g => arr(g.calls).includes(f.name)).map(g => g.name).concat(arr(f.by));
+      return [f.name, `<div class="in"><h3><code>${esc(f.name)}</code>${f.layer ? ` <span class="pill">${esc(f.layer)}</span>` : ''}</h3><p><code>${esc(f.file)}</code> ${lineNo(f.n)}</p>${codeBox(f.sig || '')}${paras(f.job)}<p class="cl"><b>${UI.calls}</b> ${arr(f.calls).length ? arr(f.calls).map(chip).join(' ') : UI.noCalls}</p>${callers.length ? `<p class="cl"><b>${UI.calledBy}</b> ${callers.map(chip).join(' ')}</p>` : ''}</div>`];
+    });
+    return `<div class="pick fmap" data-k="${put(data)}"><div class="tree"></div><div class="panel info" aria-live="polite"></div></div>`;
+  },
+
+  // Database tables as cards: columns, keys, and what each foreign key points to.
+  schema: b => {
+    const card = t => `<div class="tb" data-t="${esc(t.name)}"><div class="tn">${esc(t.name)}${t.note ? `<span dir="auto">${md(t.note)}</span>` : ''}</div>${arr(t.cols).map(c => {
+      const k = String(c[2] || ''), rest = k.replace(/\b(PK|FK)\b/g, '').replace(/\s+/g, ' ').trim();
+      return `<div class="col"><code>${esc(c[0])}</code><span class="ty">${esc(c[1] || '')}</span>${/\bPK\b/.test(k) ? '<b class="pk">PK</b>' : ''}${/\bFK\b/.test(k) ? '<b class="fk">FK</b>' : ''}${rest ? `<span class="cn">${esc(rest)}</span>` : ''}${c[3] ? `<button type="button" class="ref" data-to="${esc(String(c[3]).split('.')[0])}">&rarr; ${esc(c[3])}</button>` : ''}</div>`;
+    }).join('')}</div>`;
+    const rels = arr(b.rels);
+    return `<div class="schema">${b.file ? `<p><code>${esc(b.file)}</code></p>` : ''}<div class="tbs">${arr(b.tables).map(card).join('')}</div>${rels.length ? table([UI.relFrom, UI.relTo, UI.relKind, UI.relWhy], rels.map(r => ['~' + r.from + '~', '~' + r.to + '~', r.kind ? '~' + r.kind + '~' : '', r.text || ''])) : ''}</div>`;
+  },
+
+  exam: b => {
+    const bank = arr(CUR.bank).concat(arr(b.extra)).map(x => [x.lesson, md(x.q || ''), arr(x.a).map(md), md(x.followQ || ''), md(x.followA || '')]);
+    return `<div class="exam" data-k="${put({ names: arr(CUR.names), bank })}"></div>`;
+  },
+  rehearsal: b => `<div class="rehearse" data-k="${put(arr(b.slides).map(s => [mdPlain(s.title || ''), +s.minutes || 1, md(s.say || ''), md(s.show || '')]))}"></div>`
+};
+function blocks(list) {
+  return arr(list).map(b => typeof b == 'string' ? `<p>${md(b)}</p>` : b && B[b.t] ? B[b.t](b) : `<div class="note">${UI.badBlock} ${esc(JSON.stringify(b && b.t))}</div>`).join('');
+}
+
+// ---------- behaviour ----------
+function wireJourney(root) {
+  const { nodes: N, sc, predict } = REG[root.dataset.k], names = Object.keys(sc), q = s => root.querySelector(s);
+  let S = sc[names[0]], i = 0, T = null, si = 0;
+  root.innerHTML = `${names.length > 1 ? `<div class="row scn">${names.map(n => `<button type="button">${esc(n)}</button>`).join('')}</div>` : ''}<div class="stage" style="--n:${N.length}"><div class="packet"></div>${N.map(n => `<button type="button" class="node"><b>${esc(n[0])}</b><span>${esc(n[1] || '')}</span></button>`).join('')}</div><div class="row ctl"><button type="button" class="main nx">${UI.next}</button><button type="button" class="pv">${UI.prev}</button><button type="button" class="pl">${UI.auto}</button><label class="gs"><input type="checkbox"${predict ? ' checked' : ''}> ${UI.guess}</label><span class="dots" aria-hidden="true"></span><span class="ct"></span></div><p class="gq" aria-live="polite"></p><div class="say" aria-live="polite"></div>`;
+  const st = q('.stage'), k = q('.packet'), ns = all('.node', root), box = q('.gs input');
+  const guessing = () => box.checked && i < S.length - 1;
+  const place = (at, inst) => {
+    const s = st.getBoundingClientRect(), n = ns[at].getBoundingClientRect(), nar = innerWidth <= 700;
+    if (inst) k.style.transition = 'none';
+    k.style.transform = `translate(${Math.max(0, Math.min(s.width - k.offsetWidth, n.left - s.left + n.width / 2 - k.offsetWidth / 2))}px,${n.top - s.top - (nar ? 38 : 44)}px)`;
+    if (inst) { k.offsetWidth; k.style.transition = ''; }
+  };
+  const draw = from => {
+    const s = S[i];
+    if (s.p) k.textContent = s.p;
+    k.classList.toggle('err', s.bad);
+    if (s.p && from != null) place(from, true);
+    k.classList.toggle('show', !!s.p);
+    place(s.at, from == null);
+    ns.forEach((n, x) => { n.classList.toggle('on', x == s.at && !s.bad); n.classList.toggle('off', x == s.at && s.bad); n.classList.remove('miss'); });
+    q('.say').innerHTML = `<h3>${i + 1}. ${s.t}</h3><p>${s.d}</p>${s.c ? codeBox(s.c) : ''}${s.s ? `<span class="shape">${s.s}</span><br>` : ''}${s.f ? `<code>${esc(s.f)}</code> ${lineNo(s.n)}` : ''}`;
+    q('.ct').textContent = `${i + 1} ${UI.of} ${S.length}`;
+    q('.dots').innerHTML = S.map((x, n) => `<i class="${n < i ? 'd' : n == i ? 'c' : ''}"></i>`).join('');
+    q('.pv').disabled = !i; q('.nx').disabled = i == S.length - 1;
+    root.classList.toggle('guess', guessing());
+    q('.gq').textContent = guessing() ? UI.guessQ : '';
+  };
+  const go = n => { const f = S[i].at; i = n; draw(f); };
+  const stop = () => { clearInterval(T); T = null; q('.pl').textContent = UI.auto; };
+  q('.nx').onclick = () => { stop(); go(i + 1); };
+  q('.pv').onclick = () => { stop(); i--; draw(); };
+  q('.pl').onclick = () => {
+    if (T) return stop();
+    if (i == S.length - 1) i = 0;
+    draw(); q('.pl').textContent = UI.stop;
+    T = setInterval(() => { if (!root.isConnected) return stop(); if (i < S.length - 1) go(i + 1); if (i == S.length - 1) stop(); }, 12000);
+  };
+  // Guess mode: click the station you think receives the request next.
+  ns.forEach((n, x) => n.onclick = () => {
+    if (!guessing()) return;
+    stop();
+    if (x == S[i + 1].at) { gain(5, 'j' + root.dataset.k + ':' + si + ':' + i); go(i + 1); q('.gq').textContent = UI.yes + (guessing() ? ' ' + UI.guessQ : ''); }
+    else { n.classList.add('miss'); q('.gq').textContent = UI.guessNo; }
+  });
+  box.onchange = () => draw();
+  all('.scn button', root).forEach((b, n, l) => b.onclick = () => { stop(); press(l, n); S = sc[names[n]]; si = n; i = 0; draw(); });
+  press(all('.scn button', root), 0);
+  addEventListener('resize', () => root.isConnected && place(S[i].at, true));
+  draw();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => root.isConnected && place(S[i].at, true));
+}
+
+function wirePick(root) {
+  const L = REG[root.dataset.k], tree = root.firstElementChild, out = root.lastElementChild; let used = 0;
+  L.forEach((x, n) => {
+    const b = mk('button', esc(x[0])); b.type = 'button';
+    b.onclick = () => { press(all('button', tree), n); out.innerHTML = `<div class="in"><h3>${x[1]}</h3>${x[2]}</div>`; if (used && innerWidth <= 700) out.scrollIntoView({ block: 'center' }); used = 1; };
+    tree.append(b);
+  });
+  if (tree.firstElementChild) tree.firstElementChild.click();
+}
+
+function wireQuiz(root) {
+  const Q = REG[root.dataset.k], q = s => root.querySelector(s), tried = {}; let n = 0;
+  const ask = () => {
+    const [text, opts, ok] = Q[n];
+    q('.q').innerHTML = `${n + 1} ${UI.of} ${Q.length}. ${text}`;
+    q('.fb').textContent = UI.pick; q('.opts').innerHTML = '';
+    q('.nq').textContent = n == Q.length - 1 ? UI.again : UI.nextq;
+    opts.forEach(([label, why], m) => {
+      const b = mk('button', label); b.type = 'button'; b.dir = 'auto';
+      b.onclick = () => { if (!tried[n]) { tried[n] = 1; if (m == ok) gain(10, 'q' + n); } b.className = m == ok ? 'good' : 'wrong'; q('.fb').innerHTML = (m == ok ? UI.yes : UI.no) + ' ' + why; };
+      q('.opts').append(b);
+    });
+  };
+  q('.nq').onclick = () => { n = (n + 1) % Q.length; ask(); };
+  ask();
+}
+
+function wireMatch(root) {
+  const rows = all('.mrow', root), done = new Set();
+  rows.forEach((r, i) => all('button', r).forEach(b => b.onclick = () => {
+    const right = b.dataset.o == r.dataset.a;
+    b.className = right ? 'good' : 'wrong';
+    if (right) { if (!r.querySelector('.wrong')) gain(5, 'm' + all('.mt').indexOf(root) + ':' + r.querySelector('code').textContent); done.add(i); all('button', r).forEach(x => x.disabled = x != b); }
+    root.querySelector('.res').textContent = `${UI.yes} ${done.size} ${UI.of} ${rows.length}`;
+  }));
+}
+
+function wireTrace(root) {
+  const show = scope => all('.sol', scope).forEach(s => s.hidden = false);
+  all('.one', root).forEach(b => b.onclick = () => show(b.closest('tr')));
+  root.querySelector('.allb').onclick = () => show(root);
+}
+
+function wireTry(root) {
+  const d = REG[root.dataset.k], q = s => root.querySelector(s), th = q('.th'), tc = q('.tc');
+  const run = () => q('.out').srcdoc = `<!DOCTYPE html><html dir="${DIR}"><meta charset="utf-8"><style>body{font:16px Tahoma,sans-serif;margin:12px}${tc ? tc.value : ''}</style>${th.value}`;
+  const reset = () => { th.value = d.html; if (tc) tc.value = d.css; run(); };
+  th.oninput = run; if (tc) tc.oninput = run;
+  q('.rs').onclick = reset; reset();
+}
+
+function wireFuncs(root) {
+  const L = REG[root.dataset.k], tree = root.firstElementChild, out = root.lastElementChild; let used = 0;
+  const open = n => {
+    press(all('button', tree), n); out.innerHTML = L[n][1];
+    all('.chip[data-f]', out).forEach(c => c.onclick = () => open(L.findIndex(x => x[0] == c.dataset.f)));
+    if (used && innerWidth <= 700) out.scrollIntoView({ block: 'center' }); used = 1;
+  };
+  L.forEach((x, n) => { const b = mk('button', esc(x[0])); b.type = 'button'; b.onclick = () => open(n); tree.append(b); });
+  if (L.length) open(0);
+}
+
+function wireSchema(root) {
+  all('.ref', root).forEach(b => b.onclick = () => {
+    const t = all('.tb', root).find(x => x.dataset.t == b.dataset.to);
+    if (!t) return;
+    t.classList.add('hit'); t.scrollIntoView({ block: 'nearest' });
+    setTimeout(() => t.classList.remove('hit'), 1800);
+  });
+}
+
+function wireCmd(b) {
+  b.onclick = async () => {
+    const p = b.previousElementSibling;
+    try { await navigator.clipboard.writeText(p.textContent); b.textContent = UI.copied; }
+    catch (e) { getSelection().selectAllChildren(p); b.textContent = 'Ctrl+C'; }
+    setTimeout(() => b.textContent = UI.copy, 1800);
+  };
+}
+
+// Mock defense: bank = [[lesson, question, [answer paragraphs], followQ, followA]]
+function wireExam(root) {
+  const { bank: Bk, names: NM } = REG[root.dataset.k], KEY = 'exam:' + document.title, q = s => root.querySelector(s);
+  let sv = {}, cur = 0, last = -1, t0 = Date.now();
+  try { sv = JSON.parse(localStorage[KEY] || '{}'); } catch (e) {}
+  const name = l => NM[l] || '', ls = [...new Set(Bk.map(b => b[0]))].sort((a, b) => a - b);
+  root.innerHTML = `<div class="panel"><div class="row"><label>${UI.topic} <select><option value="0">${UI.allq}</option><option value="-1">${UI.weak}</option>${ls.map(l => `<option value="${l}">${l}. ${esc(name(l))}</option>`).join('')}</select></label><span class="ct" dir="ltr"></span></div><p class="from"></p><p class="big qq"></p><p class="tm"></p><div class="row"><button type="button" class="main sh">${UI.show}</button><button type="button" class="sk">${UI.skip}</button></div><div class="an" hidden><div class="tx"></div><p><b>${UI.how}</b></p><div class="row">${[2, 1, 0].map(g => `<button type="button" data-g="${g}">${UI.grades[g]}</button>`).join('')}</div></div></div><div class="panel rep"><div class="tw"><table></table></div><p class="wk" aria-live="polite"></p><button type="button" class="rs">${UI.reset}</button></div>`;
+  const sel = q('select');
+  const nq = () => {
+    const v = +sel.value;
+    let P = Bk.map((b, i) => i).filter(i => v > 0 ? Bk[i][0] == v : v < 0 ? sv[i] != null && sv[i] < 2 : true);
+    q('.an').hidden = true; q('.sh').disabled = q('.sk').disabled = !P.length;
+    if (!P.length) { q('.qq').textContent = UI.none; q('.from').textContent = ''; return; }
+    const fresh = P.filter(i => sv[i] == null); if (fresh.length) P = fresh;
+    if (P.length > 1) P = P.filter(i => i != last);
+    cur = last = P[Math.floor(Math.random() * P.length)]; t0 = Date.now();
+    q('.from').textContent = Bk[cur][0] + '. ' + name(Bk[cur][0]); q('.qq').innerHTML = Bk[cur][1];
+  };
+  const rep = () => {
+    q('.ct').textContent = Object.keys(sv).length + ' / ' + Bk.length;
+    const R = ls.map(l => { const I = Bk.map((b, i) => i).filter(i => Bk[i][0] == l), D = I.filter(i => sv[i] != null); return [l, I.length, D.length, D.length ? Math.round(D.reduce((a, i) => a + sv[i], 0) / D.length * 50) : null]; });
+    q('table').innerHTML = `<tr>${UI.cols.map(c => `<th>${c}</th>`).join('')}</tr>` + R.map(r => `<tr><td>${r[0]}. ${esc(name(r[0]))}</td><td><span dir="ltr">${r[2]} / ${r[1]}</span></td><td>${r[3] == null ? '' : `<span class="pill ${r[3] >= 70 ? 'g' : r[3] < 50 ? 'r' : ''}">${r[3]}%</span>`}</td></tr>`).join('');
+    const w = R.filter(r => r[3] != null && r[3] < 70).sort((a, b) => a[3] - b[3])[0];
+    q('.wk').innerHTML = w ? `<b>${UI.back} ${w[0]}. ${esc(name(w[0]))}</b>` : '';
+  };
+  const save = () => { try { localStorage[KEY] = JSON.stringify(sv); } catch (e) {} rep(); nq(); };
+  const tick = setInterval(() => {
+    if (!root.isConnected) return clearInterval(tick);
+    if (q('.an').hidden) { const s = Math.floor((Date.now() - t0) / 1000); q('.tm').textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+  }, 500);
+  q('.sh').onclick = () => { const b = Bk[cur]; q('.tx').innerHTML = b[2].map(x => `<p>${x}</p>`).join('') + (b[3] ? `<div class="follow"><p><b>${UI.follow}</b> ${b[3]}</p><p><b>${UI.fans}</b> ${b[4]}</p></div>` : ''); q('.an').hidden = false; };
+  q('.sk').onclick = sel.onchange = nq;
+  all('[data-g]', root).forEach(b => b.onclick = () => { sv[cur] = +b.dataset.g; save(); });
+  q('.rs').onclick = () => { sv = {}; save(); };
+  rep(); nq();
+}
+
+// Presentation rehearsal: slides = [[title, minutes, say, show]]
+function wireRehearse(root) {
+  const SL = REG[root.dataset.k], q = s => root.querySelector(s), tot = SL.reduce((a, s) => a + s[1], 0);
+  const fm = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+  let sc = 60, i = 0, s = 0, t = null, used = [];
+  root.innerHTML = `<div class="panel"><label class="f">${UI.total} <input type="number" min="3" max="120" value="${tot}"></label><div class="tw"><table></table></div></div><div class="panel clock"><p class="nm"></p><p class="big tm" dir="ltr"></p><div class="hn"></div><div class="row"><button type="button" class="main go">${UI.start}</button><button type="button" class="nx">${UI.nexts}</button><button type="button" class="rs">${UI.again}</button></div><p class="en" aria-live="polite"></p></div>`;
+  const draw = () => { const x = SL[i], l = x[1] * sc - s; q('.nm').innerHTML = `${i + 1} ${UI.of} ${SL.length}: ${x[0]}`; q('.hn').innerHTML = x[2]; q('.tm').textContent = (l < 0 ? '-' : '') + fm(Math.abs(l)); q('.tm').style.color = l < 0 ? 'var(--bad)' : ''; };
+  const plan = () => { sc = Math.min(120, Math.max(3, +q('input').value || tot)) * 60 / tot; q('table').innerHTML = `<tr>${UI.slide.map(c => `<th>${c}</th>`).join('')}</tr>` + SL.map((x, n) => `<tr><td><b>${n + 1}. ${x[0]}</b></td><td>${fm(x[1] * sc)}</td><td>${x[2]}</td><td>${x[3]}</td></tr>`).join(''); draw(); };
+  const stop = () => { clearInterval(t); t = null; q('.go').textContent = UI.start; };
+  q('.go').onclick = () => { if (t) return stop(); q('.go').textContent = UI.stop; t = setInterval(() => { if (!root.isConnected) return stop(); s++; draw(); }, 1000); };
+  q('.nx').onclick = () => {
+    used[i] = s; s = 0;
+    if (i == SL.length - 1) { stop(); const o = SL.filter((x, n) => used[n] > x[1] * sc).map(x => x[0]); q('.en').innerHTML = `<b>${UI.done} ${fm(used.reduce((a, b) => a + b, 0))}</b>${o.length ? '<br>' + UI.over + ' ' + o.join(' · ') : ''}`; i = 0; used = []; }
+    else i++;
+    draw();
+  };
+  q('.rs').onclick = () => { stop(); i = s = 0; used = []; q('.en').textContent = ''; draw(); };
+  q('input').oninput = plan; plan();
+}
+
+// Term definitions: one shared bubble, opened by click.
+let tip = null;
+function wireTerms() {
+  if (tip) { tip.remove(); }
+  tip = mk('div', '', 'tip'); tip.hidden = true; tip.setAttribute('role', 'tooltip'); document.body.append(tip);
+  if (wireTerms.done) return; wireTerms.done = 1;
+  let cur = null;
+  const hide = () => { if (tip) tip.hidden = true; cur = null; };
+  const show = b => {
+    cur = b; tip.innerHTML = `<b>${esc(b.dataset.t)}</b> ${mdPlain(TERMS[b.dataset.t] || '')}`; tip.hidden = false;
+    const r = b.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
+    tip.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px';
+    tip.style.top = (r.top - h - 8 < 8 ? r.bottom + 8 : r.top - h - 8) + 'px';
+  };
+  document.addEventListener('click', e => { const b = e.target.closest('.term'); if (b) cur == b ? hide() : show(b); else if (!e.target.closest('.tip')) hide(); });
+  addEventListener('scroll', hide, { passive: true });
+  addEventListener('keydown', e => e.key == 'Escape' && hide());
+}
+
+// ---------- progress: what the reader finished and the points they earned, kept in this browser ----------
+let ST = { done: {}, got: {}, pts: 0 }, SKEY = '', SECS = [];
+function loadState(D) {
+  SKEY = 'ep:' + (D.course || '') + ':' + (D.n || D.title || '');
+  ST = { done: {}, got: {}, pts: 0 };
+  try { const o = JSON.parse(localStorage[SKEY]); if (o && o.done && o.got) ST = o; } catch (e) {}
+}
+const saveState = () => { try { localStorage[SKEY] = JSON.stringify(ST); } catch (e) {} };
+function gain(n, key) {
+  if (ST.got[key]) return;
+  ST.got[key] = 1; ST.pts += n; saveState();
+  const x = document.querySelector('.xp b'); if (x) x.textContent = ST.pts;
+  const t = mk('div', '+' + n, 'toast'); document.body.append(t); setTimeout(() => t.remove(), 1250);
+}
+function paint() {
+  let n = 0;
+  SECS.forEach((id, i) => {
+    const ok = !!ST.done[id]; if (ok) n++;
+    all('[data-s]').filter(e => e.dataset.s == id).forEach(e => { e.classList.toggle('ok', ok); e.querySelector('b').innerHTML = ok ? '&#10003;' : i + 1; });
+    const s = $(id); if (!s) return;
+    s.classList.toggle('ok', ok);
+    const b = s.querySelector('.done button'); if (b) b.textContent = ok ? UI.doneMark : UI.done;
+  });
+  const f = document.querySelector('.finish');
+  if (f) { f.hidden = !SECS.length || n < SECS.length; f.querySelector('p').textContent = UI.finishP.replace('{n}', ST.pts); }
+}
+function celebrate() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const colors = ['var(--marker)', 'var(--signal)', 'var(--ok)', 'var(--bad)', 'var(--ink)'];
+  const box = mk('div', Array.from({ length: 40 }, (x, i) => `<i style="left:${Math.random() * 100}%;background:${colors[i % 5]};animation-delay:${Math.random() * .5}s;animation-duration:${1.4 + Math.random()}s"></i>`).join(''), 'cf');
+  document.body.append(box); setTimeout(() => box.remove(), 3200);
+}
+function setMode(m) { document.documentElement.dataset.mode = m; try { localStorage['ep:mode'] = m; } catch (e) {} }
+
+// ---------- pages ----------
+function setup(D) {
+  CUR = D; DIR = D.dir || (/^(ar|he|fa|ur)/.test(D.lang || 'ar') ? 'rtl' : 'ltr');
+  UI = Object.assign({}, LABELS[D.lang || 'ar'] || LABELS.en, D.ui);
+  TERMS = D.terms || {}; USED = new Set(); REG = [];
+  const root = document.documentElement; root.lang = D.lang || 'ar'; root.dir = DIR;
+  ['navy', 'sky', 'teal', 'tint', 'muted', 'line'].forEach(k => D.theme && D.theme[k] ? root.style.setProperty('--t-' + k, D.theme[k]) : root.style.removeProperty('--t-' + k));
+  let mode = 'light'; try { mode = localStorage['ep:mode'] || mode; } catch (e) {}
+  root.dataset.mode = mode;
+}
+
+function renderLesson(D) {
+  setup(D); loadState(D);
+  const secs = arr(D.sections).map(s => ({ id: s.id, nav: s.nav || s.title, title: s.title, html: blocks(s.blocks) }));
+  if (arr(D.quiz).length) secs.push({ id: 'quiz', nav: UI.quiz, title: UI.quiz, html: `<p>${UI.quizLead}</p><div class="panel quiz" data-k="${put(D.quiz.map(x => [md(x.q), arr(x.options).map(o => [md(o[0]), md(o[1] || '')]), x.answer]))}"><h3 class="q"></h3><div class="opts"></div><p class="fb" aria-live="polite"></p><button type="button" class="main nq"></button></div>` });
+  if (arr(D.oral).length) secs.push({ id: 'oral', nav: UI.oral, title: UI.oral, html: `<p>${UI.oralLead}</p>` + D.oral.map(o => `<details><summary>${md(o.q)}</summary>${paras(o.a)}${o.followQ ? `<div class="follow"><p><b>${UI.follow}</b> ${md(o.followQ)}</p><p>${md(o.followA || '')}</p></div>` : ''}</details>`).join('') });
+  if (arr(D.end).length) secs.push({ id: 'end', nav: UI.end, title: UI.end, html: blocks(D.end) });
+  if (USED.size) secs.push({ id: 'terms', nav: UI.terms, title: UI.terms, html: `<p>${UI.termsLead}</p><div class="cards">${[...USED].map(t => `<button type="button" class="fc"><span class="a"><bdi>${esc(t)}</bdi></span><span class="b">${mdPlain(TERMS[t])}</span></button>`).join('')}</div>` });
+  const title = D.n ? `${UI.lesson} ${D.n}: ${D.title || ''}` : D.title || '';
+  document.title = title;
+  SECS = secs.map(s => s.id); ST.total = SECS.length;
+  const strip = t => String(t || '').replace(/^\s*\d+\s*[.)\-:]\s*/, '');
+  const link = x => x ? `<a href="${esc(x.href)}">${esc(x.label)}</a>` : '<span></span>';
+  document.body.innerHTML = `<div class="bar"><div class="wrap">${D.home ? `<a class="home" href="${esc(D.home)}">${UI.home}</a>` : ''}<div class="track">${secs.map((s, i) => `<a class="stn" href="#${esc(s.id)}" data-s="${esc(s.id)}" title="${esc(strip(s.nav))}"><b>${i + 1}</b></a>`).join('')}</div><span class="xp" title="${UI.points}">&#9733; <b>${ST.pts}</b></span><button type="button" class="mode" aria-label="${UI.mode}" title="${UI.mode}"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M20.3 14.6A8.5 8.5 0 0 1 9.4 3.7a8.5 8.5 0 1 0 10.9 10.9z"/></svg></button></div></div><header class="hero"><div class="wrap">${D.n ? `<span class="n" aria-hidden="true">${D.n}</span>` : ''}${D.home ? `<a class="crumb" href="${esc(D.home)}">${esc(D.course || UI.home)}</a>` : ''}<h1>${mdPlain(D.title || '')}</h1>${D.lead ? `<p>${mdPlain(D.lead)}</p>` : ''}<ol class="route">${secs.map((s, i) => `<li><a href="#${esc(s.id)}" data-s="${esc(s.id)}"><b>${i + 1}</b><span>${mdPlain(strip(s.nav))}</span></a></li>`).join('')}</ol></div></header><main class="wrap">${D.checked ? '' : `<div class="note">${UI.unchecked}</div>`}${secs.map((s, i) => `<section id="${esc(s.id)}"><div class="sh"><span class="num">${i + 1}</span><h2>${mdPlain(strip(s.title))}</h2></div>${s.html}<div class="done"><button type="button" class="main" data-d="${esc(s.id)}">${UI.done}</button></div></section>`).join('')}<div class="finish" hidden><h2>${UI.finishT}</h2><p></p>${D.next ? `<a href="${esc(D.next.href)}">${esc(D.next.label)}</a>` : ''}</div><div class="next">${link(D.prev)}${link(D.next)}</div>${D.checked ? `<p class="chk">${UI.checked}: ${D.checked.lines}</p>` : ''}</main>`;
+  all('.j').forEach(wireJourney); all('.pick:not(.fmap)').forEach(wirePick); all('.fmap').forEach(wireFuncs); all('.quiz').forEach(wireQuiz); all('.mt').forEach(wireMatch);
+  all('.trace').forEach(wireTrace); all('.schema').forEach(wireSchema); all('.try').forEach(wireTry); all('.cmd button').forEach(wireCmd); all('.exam').forEach(wireExam); all('.rehearse').forEach(wireRehearse);
+  all('.fc').forEach(b => b.onclick = () => b.classList.toggle('flip'));
+  wireTerms();
+  // Finishing a section fills its station on the track; finishing the last one ends the lesson.
+  all('.done button').forEach(b => b.onclick = () => {
+    const id = b.dataset.d, was = SECS.every(x => ST.done[x]);
+    ST.done[id] = 1; saveState(); gain(10, 's:' + id); paint();
+    if (!was && SECS.every(x => ST.done[x])) { celebrate(); document.querySelector('.finish').scrollIntoView({ block: 'center' }); }
+    else { const nx = $(SECS[SECS.indexOf(id) + 1]); if (nx) nx.scrollIntoView(); }
+  });
+  document.querySelector('.mode').onclick = () => setMode(document.documentElement.dataset.mode == 'dark' ? 'light' : 'dark');
+  paint(); saveState();
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) all('.stn').forEach(a => a.classList.toggle('cur', a.dataset.s == e.target.id)); }), { rootMargin: '-45% 0px -50% 0px' });
+    all('main section').forEach(x => io.observe(x));
+  }
+  if (D.script) {
+    try { new Function('$', 'all', 'mk', 'esc', 'press', 'DATA', 'UI', D.script)($, all, mk, esc, press, D, UI); }
+    catch (e) { document.querySelector('main').prepend(mk('div', `${UI.scriptErr} ${esc(e.message)}`, 'note')); setTimeout(() => { throw e; }); }
+  }
+  if (location.hash.length > 1) { const t = $(decodeURIComponent(location.hash.slice(1))); if (t) t.scrollIntoView(); }
+}
+
+// One card per lesson, with how far the reader got in it.
+function lessonCards(course, items) {
+  return `<div class="lcards">${items.map(l => {
+    let o = null;
+    for (const k of ['ep:' + (course || '') + ':' + l.n, 'ep::' + l.n]) { try { const v = JSON.parse(localStorage[k]); if (v && v.done) { o = v; break; } } catch (e) {} }
+    const done = o ? Object.keys(o.done).length : 0, pct = o && o.total ? Math.min(100, Math.round(done / o.total * 100)) : 0;
+    const body = `<span class="n">${l.n}</span><div><h3>${esc(l.name)}</h3>${l.day ? `<span class="day">${esc(l.day)}</span>` : ''}</div><span class="stt">${pct >= 100 ? UI.doneMark + ' &#9733; ' + o.pts : pct ? pct + '%' : l.href || l.i != null ? UI.begin : ''}</span><div class="pb"><i style="width:${pct}%"></i></div>`;
+    return l.href ? `<a class="lc${pct >= 100 ? ' ok' : ''}" href="${esc(l.href)}">${body}</a>` : l.i != null ? `<a class="lc${pct >= 100 ? ' ok' : ''}" href="#" data-i="${l.i}">${body}</a>` : `<div class="lc">${body}</div>`;
+  }).join('')}</div>`;
+}
+
+function renderIndex(D) {
+  setup(D);
+  document.title = D.title || UI.index;
+  document.body.innerHTML = `<div class="bar"><div class="wrap"><div class="track"></div><button type="button" class="mode" aria-label="${UI.mode}" title="${UI.mode}"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M20.3 14.6A8.5 8.5 0 0 1 9.4 3.7a8.5 8.5 0 1 0 10.9 10.9z"/></svg></button></div></div><header class="hero"><div class="wrap"><h1>${mdPlain(D.title || UI.index)}</h1>${D.lead ? `<p>${mdPlain(D.lead)}</p>` : ''}</div></header><main class="wrap lessons">${lessonCards(D.title, arr(D.lessons))}</main>`;
+  document.querySelector('.mode').onclick = () => setMode(document.documentElement.dataset.mode == 'dark' ? 'light' : 'dark');
+}
+
+// Player: used when the page was not built with a lesson inside it. The reader picks the .json files.
+function player() {
+  const KEY = 'explain-project:lessons';
+  let S = { course: null, lessons: [] };
+  try { const old = JSON.parse(localStorage[KEY]); if (old && Array.isArray(old.lessons)) S = old; } catch (e) {}
+  const save = () => { try { localStorage[KEY] = JSON.stringify(S); } catch (e) {} };
+  const num = name => +((String(name).match(/(\d+)/) || [0, 1e9])[1]);
+  function list(msg) {
+    const C = S.course || {};
+    setup({ lang: C.lang, dir: C.dir, ui: C.ui, theme: C.theme });
+    document.title = C.title || UI.playerTitle;
+    document.body.innerHTML = `<div class="bar"><div class="wrap"><div class="track"></div><button type="button" class="mode" aria-label="${UI.mode}" title="${UI.mode}"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M20.3 14.6A8.5 8.5 0 0 1 9.4 3.7a8.5 8.5 0 1 0 10.9 10.9z"/></svg></button></div></div><header class="hero"><div class="wrap"><h1>${esc(C.title || UI.playerTitle)}</h1><p>${esc(C.lead || UI.playerLead)}</p></div></header><main class="wrap lessons"><div class="panel"><label class="f"><b>${UI.choose}</b><br><input type="file" id="pf" accept=".json,application/json" multiple></label><p class="fb" aria-live="polite">${msg || ''}</p>${S.lessons.length ? `<button type="button" id="pc">${UI.clear}</button>` : ''}</div>${lessonCards(C.title, S.lessons.map((l, i) => ({ n: i + 1, i, name: l.data.title || l.name })))}</main>`;
+    document.querySelector('.mode').onclick = () => setMode(document.documentElement.dataset.mode == 'dark' ? 'light' : 'dark');
+    $('pf').onchange = e => load([...e.target.files]);
+    if ($('pc')) $('pc').onclick = () => { S = { course: null, lessons: [] }; save(); list(); };
+    all('a[data-i]').forEach(a => a.onclick = e => { e.preventDefault(); open(+a.dataset.i); });
+  }
+  async function load(files) {
+    const bad = [];
+    for (const f of files) {
+      try {
+        const o = JSON.parse((await f.text()).replace(/^\uFEFF/, ''));
+        if (o && Array.isArray(o.lessons)) S.course = o;
+        else if (o && Array.isArray(o.sections)) { S.lessons = S.lessons.filter(l => l.name != f.name); S.lessons.push({ name: f.name, data: o }); }
+        else bad.push(f.name);
+      } catch (e) { bad.push(f.name); }
+    }
+    S.lessons.sort((a, b) => num(a.name) - num(b.name) || a.name.localeCompare(b.name));
+    save(); list(bad.length ? UI.playerBad + ' ' + bad.map(esc).join(', ') : '');
+  }
+  function open(i) {
+    const C = S.course || {}, L = S.lessons[i].data, bank = [];
+    S.lessons.slice(0, i).forEach((l, k) => arr(l.data.oral).forEach(o => bank.push(Object.assign({ lesson: k + 1 }, o))));
+    renderLesson(Object.assign({}, L, { n: i + 1, lang: C.lang, dir: C.dir, ui: C.ui, theme: C.theme, terms: Object.assign({}, C.terms, L.terms),
+      names: [''].concat(S.lessons.map(l => l.data.title || l.name)), bank, course: C.title, home: '#' }));
+    scrollTo(0, 0);
+    all('a.home, a.crumb').forEach(h => h.onclick = e => { e.preventDefault(); list(); });
+  }
+  window.explainProjectLoad = load;
+  list();
+}
+
+const D = window.LESSON;
+if (!D) player(); else if (D.index) renderIndex(D); else renderLesson(D);
+})();

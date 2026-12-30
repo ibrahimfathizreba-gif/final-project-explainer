@@ -1,0 +1,160 @@
+{
+  "title": "تعديل الواجهة والذكاء الاصطناعي والمناقشة",
+  "lead": "تتعلم تعديلات بسيطة قد تطلبها اللجنة أمامها، وتفهم كيف يشتغل المساعد الذكي في المشروع، ثم تجرب مناقشة كاملة.",
+  "sections": [
+    {
+      "id": "color",
+      "nav": "تغيير لون",
+      "title": "1. تعديل أول: لون الزر",
+      "blocks": [
+        "شكل كل الأزرار في المشروع يأتي من قاعدة واحدة في ملف CSS، لأن كل زر عليه ~class=\"btn\"~.",
+        {
+          "t": "cx",
+          "file": "client/css/style.css",
+          "lines": [
+            [".btn { background: #0b5ed7; color: #ffffff; border: none; border-radius: 8px; padding: 10px 18px; cursor: pointer; }", "~background~ لون الزر، ~color~ لون النص، ~border-radius~ استدارة الزوايا، ~padding~ المسافة الداخلية."]
+          ]
+        },
+        {
+          "t": "tryit",
+          "task": "غيّر لون الزر إلى الأخضر ~#1e7a45~ وخلّ الزوايا مستديرة أكثر (~20px~). عدّل في خانة CSS وشاهد النتيجة.",
+          "css": ".btn { background: #0b5ed7; color: #ffffff; border: none; border-radius: 8px; padding: 10px 18px; cursor: pointer; }",
+          "cssFile": "client/css/style.css",
+          "html": "<button id=\"login-btn\" class=\"btn\">دخول</button>",
+          "htmlFile": "client/index.html",
+          "hint": "السطر الذي تعدله في المشروع الحقيقي هو قاعدة ~.btn~ في ~client/css/style.css~. بعد الحفظ حدّث الصفحة في المتصفح."
+        },
+        { "t": "key", "text": "ماذا تقول وأنت تعدل أمام اللجنة: «اللون ليس مكتوبا في كل زر. كل الأزرار تأخذ شكلها من class اسمه btn، فأعدل القاعدة مرة واحدة ويتغير كل زر في النظام»." }
+      ]
+    },
+    {
+      "id": "button",
+      "nav": "إضافة زر",
+      "title": "2. تعديل ثان: زر جديد داخل div",
+      "blocks": [
+        "هذا الـ ~div~ في شاشة الكتب فيه حقل السؤال وزر «اسأل».",
+        {
+          "t": "tryit",
+          "task": "أضف زرا ثانيا نصه «مسح» بعد زر «اسأل»، بنفس الشكل. ثم غيّر نص الحقل إلى «اكتب سؤالك هنا».",
+          "css": ".btn { background: #0b5ed7; color: #ffffff; border: none; border-radius: 8px; padding: 10px 18px; cursor: pointer; }\ninput { display: block; width: 100%; margin-bottom: 10px; padding: 8px; box-sizing: border-box; }",
+          "html": "<div class=\"ask\">\n  <input id=\"question\" placeholder=\"اسأل المساعد عن كتاب\">\n  <button id=\"ask-btn\" class=\"btn\">اسأل</button>\n</div>",
+          "htmlFile": "client/index.html",
+          "hint": "الزر الجديد: ~<button id=\"clear-btn\" class=\"btn\">مسح</button>~. الـ ~id~ لازم يكون جديدا وغير مكرر، والـ ~class~ نفسه حتى يأخذ نفس الشكل."
+        },
+        { "t": "warn", "text": "الزر الذي أضفته هنا شكل فقط. حتى يمسح الحقل فعلا تحتاج سطر JavaScript في ~client/js/books.js~ يربط الضغط عليه بتفريغ قيمة الحقل. هذا التعديل تجربه على نسخة من المشروع، لا على الأصل." }
+      ]
+    },
+    {
+      "id": "ai",
+      "nav": "الذكاء الاصطناعي",
+      "title": "3. كيف يشتغل المساعد الذكي؟",
+      "blocks": [
+        "المشروع لا يحتوي نموذج ذكاء اصطناعي. يرسل سؤال المستخدم مع قائمة الكتب إلى خدمة خارجية عن طريق HTTP، ويعرض النص الذي ترجعه.",
+        {
+          "t": "journey",
+          "nodes": [["الواجهة", "books.js"], ["Controller", "bookController"], ["Service", "aiService"], ["خدمة خارجية", "AI"]],
+          "scenarios": {
+            "نجاح": [
+              { "at": 0, "title": "المستخدم يكتب سؤالا ويضغط «اسأل»", "text": "الواجهة ترسل السؤال فقط.", "code": "const data = await request('POST', '/books/ask', { question });", "file": "client/js/books.js", "shape": "{ question }" },
+              { "at": 1, "packet": "POST /api/books/ask", "title": "الـ Controller يجهز البيانات", "text": "يجيب كل الكتب من الـ Model، ثم يعطي السؤال والكتب للـ Service.", "code": "const books = await Book.all();\nconst answer = await aiService.answer(question, books);", "file": "server/controllers/bookController.js" },
+              { "at": 2, "packet": "question, books", "title": "الـ Service يبني الـ prompt", "text": "هنا يتحدد ماذا يعرف النموذج: تعليمة، ثم عناوين الكتب، ثم السؤال. النموذج لا يرى قاعدة البيانات، يرى هذا النص فقط.", "code": "const prompt = 'أنت مساعد مكتبة. الكتب المتاحة: ' + titles + '. السؤال: ' + question;", "file": "server/services/aiService.js" },
+              { "at": 3, "packet": "prompt", "title": "الطلب يخرج للخدمة الخارجية", "text": "عنوان الخدمة والمفتاح يأتيان من متغيرات البيئة، وليسا مكتوبين في الكود.", "code": "const res = await fetch(process.env.AI_URL, {", "file": "server/services/aiService.js" },
+              { "at": 2, "packet": "text", "title": "الـ Service يرجع النص", "text": "يأخذ حقل ~text~ من الرد.", "code": "return data.text;", "file": "server/services/aiService.js" },
+              { "at": 0, "packet": "{ answer }", "title": "الواجهة تعرض الجواب", "text": "تضعه في الفقرة ~#answer~.", "code": "document.getElementById('answer').textContent = data.answer;", "file": "client/js/books.js" }
+            ],
+            "الخدمة لا ترد": [
+              { "at": 0, "title": "المستخدم يضغط «اسأل»", "text": "نفس البداية.", "shape": "{ question }" },
+              { "at": 1, "packet": "POST /api/books/ask", "title": "الـ Controller", "text": "نفس الطريق." },
+              { "at": 2, "packet": "question, books", "title": "الـ Service", "text": "يبني الـ prompt ويحاول الإرسال." },
+              { "at": 3, "packet": "prompt", "title": "الخدمة لا ترد", "text": "~fetch~ ترمي خطأ.", "error": true },
+              { "at": 2, "packet": "نص ثابت", "title": "الـ Service يمسك الخطأ", "text": "يرجع رسالة ثابتة بدل أن يسقط الخادم. المستخدم يراها كأنها جواب.", "code": "return 'المساعد غير متاح الآن، جرب بعد قليل';", "file": "server/services/aiService.js", "error": true },
+              { "at": 0, "packet": "{ answer }", "title": "الواجهة تعرض الرسالة", "text": "بنفس مكان الجواب." }
+            ]
+          }
+        },
+        {
+          "t": "free",
+          "title": "مثال: الـ prompt النهائي لو في القاعدة كتابان",
+          "lines": [
+            ["أنت مساعد مكتبة. الكتب المتاحة: أساسيات الشبكات, قواعد البيانات. السؤال: هل عندكم كتاب عن الشبكات؟", "هذا مثال وليس من ملفات المشروع. يوضح أن النموذج يستلم [[prompt]] واحدا فيه كل شيء."]
+          ]
+        },
+        { "t": "code", "code": "headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + process.env.AI_KEY },", "file": "server/services/aiService.js" },
+        { "t": "warn", "text": "نقاط قد تسألك عنها اللجنة: السؤال الفارغ لا يُرفض ويرسل للخدمة كما هو. كل عناوين الكتب ترسل في كل سؤال، ولو صارت آلاف الكتب يكبر الـ prompt والتكلفة. والجواب لا يُتحقق منه، فقد يذكر النموذج كتابا غير موجود." }
+      ]
+    },
+    {
+      "id": "sim",
+      "nav": "جرب الرد",
+      "title": "4. مقلد: ماذا يرد الخادم على تسجيل الدخول؟",
+      "blocks": [
+        "خمّن الـ status code أولا، ثم غيّر القيم وتأكد. المقلد يتبع نفس ترتيب الشروط في ~authController.js~. هو مبسط: لا يفرق بين بريد غير موجود وكلمة مرور خاطئة، والكود الحقيقي كذلك.",
+        { "t": "html", "html": "<div class=\"two\"><div class=\"panel\"><label class=\"f\">البريد <input type=\"text\" id=\"sim-email\" value=\"student@uni.ly\"></label><label class=\"f\">الكلمة السرية <input type=\"text\" id=\"sim-word\" value=\"abc\"></label><label class=\"gs\"><input type=\"checkbox\" id=\"sim-ok\" checked> الحساب موجود والكلمة صحيحة</label></div><div class=\"panel\" id=\"sim-out\" aria-live=\"polite\"></div></div>" }
+      ]
+    },
+    {
+      "id": "rehearse",
+      "nav": "العرض",
+      "title": "5. تدريب على العرض",
+      "blocks": [
+        {
+          "t": "rehearsal",
+          "slides": [
+            { "title": "فكرة النظام", "minutes": 1, "say": "مكتبة الكلية: دخول، عرض الكتب، وسؤال مساعد ذكي.", "show": "شاشة الدخول" },
+            { "title": "المعمارية", "minutes": 2, "say": "خمس طبقات، وكل طبقة تنادي التي تحتها.", "show": "رسم الطبقات من الدرس 1" },
+            { "title": "طلب كامل", "minutes": 3, "say": "تسجيل الدخول من الزر إلى القاعدة ونرجع.", "show": "~authController.js~ و~authService.js~" },
+            { "title": "الذكاء الاصطناعي", "minutes": 2, "say": "نبني prompt ونرسله لخدمة خارجية.", "show": "~aiService.js~" },
+            { "title": "النواقص", "minutes": 1, "say": "FR-04 غير منفذ، وعرض الكتب يتخطى طبقة Service.", "show": "جدول الوثيقة والكود" },
+            { "title": "قاعدة البيانات", "minutes": 2, "say": "ثلاثة جداول، وجدول loans يكسر علاقة ~M:N~.", "show": "بطاقات الجداول من الدرس 3" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "exam",
+      "nav": "مناقشة تجريبية",
+      "title": "6. مناقشة تجريبية",
+      "blocks": [
+        "الأسئلة من كل الدروس. جاوب بصوتك، ثم افتح الجواب وقيّم نفسك بصدق.",
+        {
+          "t": "exam",
+          "extra": [
+            { "lesson": 4, "q": "هل كتبت هذا الكود بنفسك أم بالذكاء الاصطناعي؟", "a": ["جاوب بصدق: «استعنت بأدوات الذكاء الاصطناعي في الكتابة، وراجعت كل ملف وأقدر أشرح أي سطر وأعدله أمامكم»، ثم اعرض أن تشرح ملفا يختارونه."], "followQ": "طيب، افتح ~authService.js~ واشرح السطر الأخير.", "followA": "~jwt.sign~ توقع token فيه رقم المستخدم، بالمفتاح ~JWT_SECRET~ من متغيرات البيئة، وصلاحيته ساعتان." }
+          ]
+        }
+      ]
+    }
+  ],
+  "quiz": [
+    {
+      "q": "اللجنة تطلب: «خلّ خلفية بطاقة الدخول رمادية». أين تعدل؟",
+      "options": [
+        ["قاعدة ~.card~ في ~client/css/style.css~", "شاشة الدخول ~section~ عليها ~class=\"card\"~، وخلفيتها من هذه القاعدة. انتبه: شاشة الكتب عليها نفس الـ class وستتغير معها."],
+        ["~client/js/login.js~", "هذا الملف للتصرف عند الضغط، وليس للشكل."],
+        ["~server/app.js~", "الخادم لا يحدد ألوان الواجهة."]
+      ],
+      "answer": 0
+    },
+    {
+      "q": "المساعد أجاب بأن في المكتبة كتابا غير موجود في القاعدة. ما التفسير الصحيح؟",
+      "options": [
+        ["الـ Model رجع صفوفا خاطئة", "الـ Model ينفذ SELECT بسيطا ولا يخترع صفوفا."],
+        ["النموذج يولد نصا من الـ prompt، والكود لا يتحقق من جوابه", "~aiService.js~ يرجع ~data.text~ كما هو. الحل أن نقارن العناوين المذكورة في الجواب بقائمة الكتب قبل عرضه."]
+      ],
+      "answer": 1
+    }
+  ],
+  "oral": [
+    {
+      "q": "اشرح كيف يشتغل الذكاء الاصطناعي في مشروعك.",
+      "a": ["المشروع لا يدرب نموذجا. ~aiService.js~ يبني prompt فيه تعليمة وعناوين الكتب وسؤال المستخدم، ويرسله بـ fetch إلى خدمة خارجية، ثم يرجع النص إلى الـ Controller ومنه للواجهة.", "عنوان الخدمة ومفتاحها في متغيرات البيئة ~AI_URL~ و~AI_KEY~."],
+      "followQ": "وماذا لو الخدمة توقفت؟",
+      "followA": "~try/catch~ في ~aiService.js~ يمسك الخطأ ويرجع رسالة ثابتة «المساعد غير متاح الآن»، فلا يسقط الخادم."
+    }
+  ],
+  "end": [
+    "جرب التعديلين على نسخة من المشروع قبل المناقشة، واعمل commit قبل أي تعديل حتى ترجع بسهولة.",
+    "ارجع للمناقشة التجريبية كل يوم حتى تصير كل الدروس فوق 70%."
+  ],
+  "script": "const run = () => { const e = $('sim-email').value.trim(), w = $('sim-word').value, ok = $('sim-ok').checked; let code = 200, msg = '{ token }'; if (!e || !w) { code = 400; msg = 'اكتب البريد وكلمة المرور'; } else if (!ok) { code = 401; msg = 'البريد أو كلمة المرور غير صحيحة'; } $('sim-out').innerHTML = `<p><span class=\"pill ${code == 200 ? 'g' : 'r'}\">${code}</span> ${esc(msg)}</p><p><code>server/controllers/authController.js</code></p>`; }; ['sim-email', 'sim-word', 'sim-ok'].forEach(id => $(id).oninput = run); run();"
+}

@@ -1,0 +1,168 @@
+{
+  "title": "المعمارية والمجلدات",
+  "lead": "بعد هذا الدرس تقدر تقول ما هي معمارية المشروع، وما مسؤولية كل طبقة، وفي أي مجلد وملف تجد أي شيء.",
+  "sections": [
+    {
+      "id": "arch",
+      "nav": "المعمارية",
+      "title": "1. ما هي معمارية المشروع؟",
+      "blocks": [
+        "المشروع مبني بـ [[Layered Architecture]]. الواجهة ترسل [[request]] إلى الـ [[API]]، والطلب يمر على الطبقات بالترتيب: [[Route]] ثم [[Controller]] ثم [[Service]] ثم [[Model]] ثم قاعدة البيانات. الرد يرجع بنفس الطريق بالعكس.",
+        {
+          "t": "tbl",
+          "head": ["الطبقة", "المجلد", "مسؤوليتها"],
+          "files": [1],
+          "rows": [
+            ["Presentation (الواجهة)", "client", "تعرض الشاشات وترسل الطلبات بـ [[fetch]]"],
+            ["Routes", "server/routes", "تربط كل [[endpoint]] بدالة في الـ Controller"],
+            ["Controllers", "server/controllers", "تستقبل الـ request وترجع الـ [[response]]"],
+            ["Services", "server/services", "منطق العمل: التحقق من كلمة المرور، نداء الذكاء الاصطناعي"],
+            ["Models", "server/models", "استعلامات SQL"],
+            ["Database", "server/db.js", "الاتصال بقاعدة SQLite وإنشاء الجداول"]
+          ]
+        },
+        { "t": "h", "text": "من ينادي من؟" },
+        {
+          "t": "seq",
+          "actors": ["الواجهة", "Route", "Controller", "Service", "Model"],
+          "msgs": [
+            { "from": 0, "to": 1, "text": "HTTP request" },
+            { "from": 1, "to": 2, "text": "ينادي دالة الـ Controller" },
+            { "from": 2, "to": 3, "text": "يطلب العملية" },
+            { "from": 3, "to": 4, "text": "يطلب البيانات" },
+            { "from": 4, "to": 3, "text": "صفوف من القاعدة", "kind": "reply" },
+            { "from": 3, "to": 2, "text": "النتيجة", "kind": "reply" },
+            { "from": 2, "to": 0, "text": "HTTP response فيه JSON", "kind": "reply" }
+          ]
+        },
+        {
+          "t": "cx",
+          "file": "server/app.js",
+          "lines": [
+            ["app.use(cors());\napp.use(express.json());", "السطر الأول يفعّل [[CORS]] حتى تقدر الواجهة ترسل طلبات للخادم. الثاني يحول الـ body من نص [[JSON]] إلى object في ~req.body~."],
+            ["app.use('/api/auth', authRoutes);\napp.use('/api/books', bookRoutes);", "هنا يتحدد أول جزء من كل عنوان. أي طلب يبدأ بـ ~/api/auth~ يذهب إلى ملف ~routes/auth.js~، وأي طلب يبدأ بـ ~/api/books~ يذهب إلى ~routes/books.js~."]
+          ]
+        },
+        { "t": "key", "text": "القاعدة التي تسألك عنها اللجنة: كل طبقة تنادي الطبقة التي تحتها فقط. الـ Controller لا يكتب SQL، والـ Model لا يرجع response." },
+        { "t": "warn", "text": "ملاحظة صادقة: ~bookController.js~ ينادي ~Book~ (Model) مباشرة بلا Service. هذا تخطي لطبقة. لو سألتك اللجنة قل: عرض الكتب ليس فيه منطق عمل، فلم نكتب له Service، ولو كبر النظام نضيفه." }
+      ]
+    },
+    {
+      "id": "folders",
+      "nav": "المجلدات",
+      "title": "2. ماذا في كل مجلد؟",
+      "blocks": [
+        "اضغط على كل مجلد واقرأ ماذا فيه وإلى أي طبقة يتبع.",
+        {
+          "t": "pick",
+          "items": [
+            ["client/", "الواجهة (Presentation)", ["صفحة واحدة ~index.html~ فيها شاشتان، وملف CSS، وثلاثة ملفات JavaScript.", { "t": "ul", "items": ["~js/api.js~: دالة ~request~ التي يمر منها كل طلب للخادم", "~js/login.js~: زر الدخول", "~js/books.js~: عرض الكتب وسؤال المساعد"] }]],
+            ["server/app.js", "نقطة البداية", "أول ملف يشتغل في الخادم. يجهز Express ويربط العناوين بملفات الـ routes ويفتح المنفذ 3000."],
+            ["server/routes/", "طبقة Routes", "ملف لكل مجموعة عناوين: ~auth.js~ لتسجيل الدخول و~books.js~ للكتب."],
+            ["server/middleware/", "middleware", "فيه ~requireLogin.js~: يتأكد من الـ [[token]] قبل أن يصل الطلب للـ Controller."],
+            ["server/controllers/", "طبقة Controllers", "~authController.js~ و~bookController.js~."],
+            ["server/services/", "طبقة Services", "~authService.js~ للتحقق من كلمة المرور، و~aiService.js~ لنداء الذكاء الاصطناعي."],
+            ["server/models/", "طبقة Models", "~User.js~ و~Book.js~: كل واحد فيه استعلامات جدوله."],
+            ["docs/", "وثائق المشروع", "فيه ~analysis.md~: المتطلبات الوظيفية والمعمارية المختارة."]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "screens",
+      "nav": "الواجهات",
+      "title": "3. كل واجهة في أي ملف؟",
+      "blocks": [
+        {
+          "t": "tbl",
+          "head": ["الواجهة", "مكانها في HTML", "الملف الذي يتحكم فيها", "الـ API الذي تناديه"],
+          "files": [2],
+          "rows": [
+            ["تسجيل الدخول", "~section#login-screen~", "client/js/login.js", "~POST /api/auth/login~"],
+            ["الكتب المتاحة", "~section#books-screen~", "client/js/books.js", "~GET /api/books~"],
+            ["سؤال المساعد", "~div.ask~ داخل شاشة الكتب", "client/js/books.js", "~POST /api/books/ask~"]
+          ]
+        },
+        "الآن جرب بنفسك: كل ملف يتبع أي طبقة؟",
+        {
+          "t": "match",
+          "options": ["الواجهة", "Route", "Controller", "Service", "Model"],
+          "items": [
+            ["client/js/api.js", "الواجهة"],
+            ["server/routes/books.js", "Route"],
+            ["server/controllers/authController.js", "Controller"],
+            ["server/services/aiService.js", "Service"],
+            ["server/models/User.js", "Model"]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "docs",
+      "nav": "الوثيقة والكود",
+      "title": "4. هل الكود يطابق وثيقة التحليل؟",
+      "blocks": [
+        "وثيقة التحليل ~docs/analysis.md~ فيها 4 متطلبات. هذا ما وجدناه في الكود:",
+        {
+          "t": "tbl",
+          "head": ["المتطلب", "الـ endpoint", "الحالة"],
+          "rows": [
+            ["FR-01 تسجيل الدخول", "~POST /api/auth/login~", "منفذ"],
+            ["FR-02 عرض الكتب", "~GET /api/books~", "منفذ"],
+            ["FR-03 سؤال المساعد", "~POST /api/books/ask~", "منفذ، ويعتمد على خدمة خارجية"],
+            ["FR-04 استعارة كتاب", "لا يوجد", "**غير منفذ**: الجدول ~loans~ موجود، ولا route ولا شاشة"]
+          ]
+        },
+        { "t": "warn", "text": "FR-04 مكتوب في الوثيقة وليس في الكود. قلها أنت قبل أن تكتشفها اللجنة: المتطلب مؤجل. جدول ~loans~ جاهز في القاعدة، وينقصه route جديد وشاشة." }
+      ]
+    },
+    {
+      "id": "run",
+      "nav": "التشغيل",
+      "title": "5. كيف تشغل المشروع؟",
+      "blocks": [
+        "من داخل مجلد ~server~:",
+        { "t": "cmd", "cmd": "npm install" },
+        { "t": "cmd", "cmd": "node app.js" },
+        "بعدها افتح ~client/index.html~ في المتصفح. الخادم يطبع ~API on http://localhost:3000~ لما يشتغل."
+      ]
+    }
+  ],
+  "quiz": [
+    {
+      "q": "تريد أن تضيف شرطا: لا يدخل المستخدم إلا لو بريده ينتهي بـ ~@uni.ly~. في أي طبقة تكتبه؟",
+      "options": [
+        ["Model", "الـ Model مسؤول عن SQL فقط. الشرط هذا قاعدة عمل وليس استعلاما."],
+        ["Service", "هذا منطق عمل، ومكانه ~authService.js~ مع باقي قواعد تسجيل الدخول."],
+        ["Route", "الـ Route يربط العنوان بالدالة فقط، ولا يكتب فيه منطق."]
+      ],
+      "answer": 1
+    },
+    {
+      "q": "غيرت العنوان في ~app.js~ من ~/api/books~ إلى ~/api/library~ ونسيت الواجهة. ماذا يحدث؟",
+      "options": [
+        ["الواجهة ترسل لـ ~/api/books~ والخادم يرد 404", "لأن ~books.js~ في الواجهة ما زال ينادي ~/books~، ولا يوجد route بهذا العنوان في الخادم الآن."],
+        ["لا شيء، Express يحول العنوان تلقائيا", "لا يوجد تحويل تلقائي. العنوان في الواجهة والخادم لازم يتطابق حرفيا."]
+      ],
+      "answer": 0
+    }
+  ],
+  "oral": [
+    {
+      "q": "اشرح معمارية مشروعك في دقيقة.",
+      "a": ["المشروع مقسوم إلى واجهة وخادم. الخادم مبني بـ Layered Architecture: Routes تستقبل العنوان، Controllers تتعامل مع الـ request والـ response، Services فيها منطق العمل، و Models تكلم قاعدة البيانات.", "كل طبقة تنادي التي تحتها فقط، والرد يرجع بالعكس حتى يصل للواجهة على شكل JSON."],
+      "followQ": "هل التزمت بهذا في كل المشروع؟",
+      "followA": "لا. ~bookController.js~ ينادي الـ Model مباشرة لأن عرض الكتب بلا منطق عمل. هذا تبسيط نعرفه، ونصلحه بإضافة ~bookService.js~."
+    },
+    {
+      "q": "أين أجد الكود المسؤول عن شاشة تسجيل الدخول؟",
+      "a": ["الشكل في ~client/index.html~ داخل ~section#login-screen~، والألوان في ~client/css/style.css~، والتصرف عند الضغط على الزر في ~client/js/login.js~."],
+      "followQ": "ومن يرسل الطلب للخادم؟",
+      "followA": "~login.js~ ينادي الدالة ~request~ الموجودة في ~client/js/api.js~، وهي التي تستعمل ~fetch~."
+    }
+  ],
+  "end": [
+    "قبل الدرس التالي لازم تقدر، بلا ما تنظر: تسمي الطبقات الخمس بالترتيب، وتقول مسؤولية كل واحدة، وتفتح ملف أي واجهة.",
+    "الدرس التالي: نتبع طلب تسجيل الدخول سطرا سطرا بين الطبقات."
+  ]
+}
